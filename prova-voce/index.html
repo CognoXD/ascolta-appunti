@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova voce – Ascolta</title>
+<style>
+  body{margin:0;background:#141414;color:#eee;font:16px/1.5 system-ui,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:24px}
+  h1{color:#e50914;margin:0 0 4px;font-size:26px}
+  .sub{color:#999;margin:0 0 20px}
+  textarea{width:100%;box-sizing:border-box;min-height:150px;background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:12px;font:inherit}
+  .row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:14px 0}
+  label{color:#bbb;font-size:14px}
+  select,input[type=range]{background:#222;color:#eee;border:1px solid #444;border-radius:4px;padding:5px}
+  button{background:#e50914;color:#fff;border:0;border-radius:5px;padding:10px 20px;font-size:16px;font-weight:600;cursor:pointer}
+  button.sec{background:#333}
+  button:disabled{opacity:.5;cursor:default}
+  #status{color:#ccc;min-height:24px}
+  .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;width:0;background:#e50914;transition:width .2s}
+  #read{margin-top:18px;line-height:1.7}
+  #read span{padding:2px 1px;border-radius:3px;color:#aaa}
+  #read span.done{color:#777}
+  #read span.now{background:#3a1416;color:#fff}
+  #stats{margin-top:22px;background:#1c1c1c;border-radius:8px;padding:14px 16px;font-size:14px}
+  #stats b{color:#fff}
+  .big{font-size:20px}
+  .ok{color:#46d369}.meh{color:#f5c518}.bad{color:#ff6b6b}
+  details{margin-top:10px;color:#999;font-size:13px}
+  table{border-collapse:collapse;width:100%;margin-top:6px}
+  td,th{border-bottom:1px solid #2a2a2a;padding:4px 6px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prova voce</h1>
+  <p class="sub">Test usa-e-getta: confronta le voci del Chromebook con Kokoro e misura quanto è veloce questo computer.</p>
+
+  <textarea id="text">Oggi parliamo dei requisiti essenziali del contratto. Secondo l'articolo 1325 del codice civile, i requisiti sono quattro: l'accordo delle parti, la causa, l'oggetto e la forma. L'accordo si forma quando la proposta incontra l'accettazione. La causa è la funzione economico-sociale del contratto. Se manca uno di questi elementi, il contratto è nullo.</textarea>
+
+  <div class="row">
+    <label>Tipo di voce <select id="engine"><option value="sys">Voce del Chromebook (sistema)</option><option value="kokoro">Kokoro (scarica 90 MB)</option></select></label>
+    <label>Voce <select id="voice"></select></label>
+    <label>Velocità <input id="speed" type="range" min="0.75" max="1.5" step="0.05" value="1"> <span id="speedv">1.00×</span></label>
+    <label class="kk">Motore <select id="device"></select></label>
+    <label class="kk">Modello <select id="dtype"><option value="q8">q8 (92 MB, consigliato)</option><option value="q4">q4</option><option value="fp16">fp16</option><option value="fp32">fp32 (325 MB)</option></select></label>
+  </div>
+  <div class="row">
+    <button id="play" disabled>▶ Ascolta</button>
+    <button id="stop" class="sec" disabled>■ Stop</button>
+  </div>
+  <div id="status">Preparazione…</div>
+  <div id="sysnote" class="sub" hidden></div>
+  <div class="bar"><div id="prog"></div></div>
+
+  <div id="read"></div>
+
+  <div id="stats" hidden>
+    <div class="big">Prima frase pronta dopo <b id="ttfa">–</b></div>
+    <div class="big">Velocità di generazione: <b id="rtf">–</b> <span id="verdict"></span></div>
+    <div>Caricamento modello: <b id="loadt">–</b> · Motore: <b id="eng">–</b> · Thread CPU: <b id="thr">–</b></div>
+    <details><summary>Dettagli per frase</summary><table id="tbl"><tr><th>#</th><th>audio</th><th>generazione</th><th>fonemi</th></tr></table></details>
+  </div>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const hasGPU = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
+$("device").innerHTML = `<option value="wasm">CPU (wasm)</option>` + (hasGPU ? `<option value="webgpu">Scheda grafica (WebGPU)</option>` : "");
+$("speed").oninput = () => ($("speedv").textContent = (+$("speed").value).toFixed(2) + "×");
+
+let worker, loadMs = 0, run = 0, ctx, kokoroReady = false;
+const engine = () => $("engine").value;
+const itVoices = () => speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("it"));
+
+function fillVoices() {
+  if (engine() === "kokoro") {
+    $("voice").innerHTML = `<option value="if_sara">Sara (femminile)</option><option value="im_nicola">Nicola (maschile)</option>`;
+    return;
+  }
+  const vs = itVoices();
+  $("voice").innerHTML = vs.map((v) => `<option value="${v.voiceURI}">${v.name}${v.localService ? "" : " (online)"}</option>`).join("");
+  $("sysnote").hidden = !!vs.length;
+  $("sysnote").textContent = vs.length ? "" : "Nessuna voce italiana trovata. Su ChromeOS: Impostazioni › Accessibilità › Sintesi vocale › Impostazioni voce, e aggiungi l'italiano.";
+}
+
+function setEngine() {
+  document.querySelectorAll(".kk").forEach((e) => (e.style.display = engine() === "kokoro" ? "" : "none"));
+  fillVoices();
+  if (engine() === "kokoro") {
+    if (!worker) load(); else $("play").disabled = !kokoroReady;
+  } else {
+    $("play").disabled = false; $("prog").style.width = "0";
+    $("status").textContent = "Voce del Chromebook: non serve scaricare nulla. Premi ▶ Ascolta.";
+  }
+}
+speechSynthesis.onvoiceschanged = () => { if (engine() === "sys") fillVoices(); };
+$("engine").onchange = setEngine;
+
+function playSystem(myRun) {
+  const v = itVoices().find((x) => x.voiceURI === $("voice").value);
+  $("loadt").textContent = "nessuno";
+  $("eng").textContent = v ? `${v.name} — ${v.localService ? "sul dispositivo, funziona offline" : "online, serve internet"}` : "predefinita";
+  $("thr").textContent = "–";
+  $("rtf").textContent = "istantanea"; $("verdict").innerHTML = `<span class="ok">✓ nessuna attesa</span>`;
+  let i = 0;
+  const sayNext = () => {
+    if (myRun !== run) return;
+    if (i >= sentences.length) { highlight(-1); $("status").textContent = "Fine."; $("stop").disabled = true; return; }
+    const k = i, u = new SpeechSynthesisUtterance(sentences[k]);
+    u.lang = "it-IT"; if (v) u.voice = v; u.rate = +$("speed").value;
+    u.onstart = () => {
+      if (myRun !== run) return;
+      if (k === 0) { $("ttfa").textContent = ((performance.now() - started) / 1000).toFixed(1) + " s"; $("stats").hidden = false; }
+      highlight(k);
+    };
+    u.onend = () => { i++; sayNext(); };
+    u.onerror = (e) => { if (!["interrupted", "canceled"].includes(e.error)) $("status").innerHTML = `<span class="bad">Errore voce:</span> ${e.error}`; };
+    speechSynthesis.speak(u);
+  };
+  sayNext();
+}
+const files = {};
+
+function load() {
+  if (worker) worker.terminate();
+  $("play").disabled = true;
+  const device = $("device").value, dtype = $("dtype").value;
+  $("status").textContent = "Sto scaricando e preparando la voce (solo la prima volta ci vuole un po')…";
+  worker = new Worker("worker.js", { type: "module" });
+  worker.onmessage = onMsg;
+  worker.postMessage({ type: "load", device, dtype });
+}
+
+let sentences = [], next = 0, playAt = 0, started = 0, firstAt = 0, inflight = 0, totAudio = 0, totGen = 0, pending = new Map(), playIdx = 0;
+
+function onMsg({ data }) {
+  if (data.type === "progress") {
+    const p = data.p;
+    if (p.status === "progress" && p.total) { files[p.file] = [p.loaded, p.total]; }
+    const v = Object.values(files); const l = v.reduce((a, b) => a + b[0], 0), t = v.reduce((a, b) => a + b[1], 0);
+    if (t) { $("prog").style.width = (100 * l / t).toFixed(1) + "%"; $("status").textContent = `Scarico la voce… ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`; }
+  } else if (data.type === "ready") {
+    loadMs = data.ms; $("prog").style.width = "100%";
+    $("status").textContent = `Pronto (caricato in ${(loadMs / 1000).toFixed(1)} s). Premi ▶ Ascolta.`;
+    kokoroReady = true;
+    if (engine() === "kokoro") $("play").disabled = false;
+  } else if (data.type === "audio") {
+    if (data.run !== run) return;
+    inflight--;
+    pending.set(data.id, data);
+    flush();
+    pump();
+  } else if (data.type === "error") {
+    $("status").innerHTML = `<span class="bad">Errore:</span> <code>${data.message.slice(0, 400)}</code>`;
+    console.error(data.message);
+  }
+}
+
+function pump() {
+  while (inflight < 2 && next < sentences.length) {
+    worker.postMessage({ type: "gen", id: next, run, text: sentences[next], voice: $("voice").value, speed: +$("speed").value });
+    next++; inflight++;
+  }
+}
+
+function flush() {
+  while (pending.has(playIdx)) {
+    const d = pending.get(playIdx); pending.delete(playIdx);
+    const dur = d.pcm.length / d.rate;
+    if (!firstAt) { firstAt = performance.now(); $("ttfa").textContent = ((firstAt - started) / 1000).toFixed(1) + " s"; $("stats").hidden = false; }
+    totAudio += dur; totGen += (d.genMs + d.phonMs) / 1000;
+    const rtf = totGen / totAudio;
+    $("rtf").textContent = `${(1 / rtf).toFixed(2)}× tempo reale`;
+    $("verdict").innerHTML = rtf < 0.6 ? `<span class="ok">✓ ottimo, nessuna attesa</span>` : rtf < 1 ? `<span class="meh">≈ ce la fa, al limite</span>` : `<span class="bad">✗ troppo lento: ci saranno pause</span>`;
+    $("tbl").insertAdjacentHTML("beforeend", `<tr><td>${playIdx + 1}</td><td>${dur.toFixed(1)} s</td><td>${((d.genMs + d.phonMs) / 1000).toFixed(1)} s <small>(fonemi ${(d.phonMs/1000).toFixed(2)} s)</small></td><td><code>${d.phonemes}</code></td></tr>`);
+
+    const buf = ctx.createBuffer(1, d.pcm.length, d.rate); buf.copyToChannel(d.pcm, 0);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+    const at = Math.max(playAt, ctx.currentTime + 0.05);
+    src.start(at); playAt = at + dur + 0.15;
+    const i = playIdx, myRun = run;
+    setTimeout(() => { if (myRun === run) highlight(i); }, (at - ctx.currentTime) * 1000);
+    if (i === sentences.length - 1) setTimeout(() => { if (myRun === run) { highlight(-1); $("status").textContent = "Fine."; $("stop").disabled = true; } }, (at + dur - ctx.currentTime) * 1000);
+    playIdx++;
+  }
+}
+
+function highlight(i) {
+  document.querySelectorAll("#read span").forEach((s, k) => { s.className = k === i ? "now" : (i === -1 || k < i) ? "done" : ""; });
+}
+
+$("play").onclick = async () => {
+  run++;
+  speechSynthesis.cancel();
+  ctx?.close(); ctx = engine() === "kokoro" ? new AudioContext() : null;
+  const seg = new Intl.Segmenter("it", { granularity: "sentence" });
+  sentences = [...seg.segment($("text").value.replace(/\s+/g, " ").trim())].map((s) => s.segment.trim()).filter(Boolean);
+  $("read").innerHTML = sentences.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(" ");
+  next = 0; playIdx = 0; inflight = 0; pending.clear(); playAt = 0; firstAt = 0; totAudio = 0; totGen = 0;
+  $("tbl").querySelectorAll("tr:not(:first-child)").forEach((r) => r.remove());
+  $("stats").hidden = true;
+  $("status").textContent = "Genero la voce…"; $("stop").disabled = false;
+  started = performance.now();
+  if (engine() === "sys") return playSystem(run);
+  $("loadt").textContent = (loadMs / 1000).toFixed(1) + " s";
+  $("eng").textContent = $("device").value === "webgpu" ? "scheda grafica" : "CPU";
+  $("thr").textContent = crossOriginIsolated ? `più thread (${navigator.hardwareConcurrency} core)` : "1 solo (lento)";
+  $("status").textContent = "Genero la voce…"; $("stop").disabled = false;
+  started = performance.now();
+  pump();
+};
+$("stop").onclick = () => { run++; speechSynthesis.cancel(); ctx?.close(); ctx = null; highlight(-1); $("status").textContent = "Fermato."; $("stop").disabled = true; };
+$("device").onchange = () => { kokoroReady = false; load(); }; $("dtype").onchange = () => { kokoroReady = false; load(); };
+setEngine();
+</script>
+</body>
+</html>
