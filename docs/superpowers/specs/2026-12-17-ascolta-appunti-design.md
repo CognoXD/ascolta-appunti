@@ -1,140 +1,203 @@
 # Ascolta: listening to university notes on a Chromebook (design)
 
-Date: 2026-12-17
-Status: draft, awaiting approval
+Date: 2026-12-17, revised 2026-12-18 after the voice test
+Status: awaiting approval
 
 ## Intent and why
 
-A university student wants to **listen** to his notes and lecture slides instead of reading them. He uses a Chromebook and is not technical. The app must feel as simple as Netflix. He opens it, sees his library as a grid of covers, taps one, and it starts talking. The voice is [Kokoro-82M](https://github.com/hexgrad/kokoro) (open weights, Apache-2.0), running on the Chromebook itself.
+A university student wants to **listen** to his notes and lecture slides instead of reading them. He is not technical, so the app must feel as simple as Netflix. He opens it, sees his library as a grid of covers, taps one, and it starts talking.
 
-Everything the user sees is **in Italian**, and the reading voice is Italian.
+- **His notes:** Italian subject notes (history, marketing), plus Chinese texts he has to prepare for an oral exam.
+- **Language:** everything he sees is in Italian. Italian text is read with an Italian voice, Chinese text with a Chinese voice.
+- **His device:** an **Acer Chromebook Spin 311 (CP311-3H)**. It is his own personal device, not managed by a school. It has a MediaTek MT8183 processor (4 fast + 4 slow ARM cores) and 4 GB of RAM. In practice, a slow computer.
 
 ## Goals
 
-1. **Library home screen** (approved mockup):
-   - A dark, Netflix-style screen with a "Continua ad ascoltare" row: files he has started, each with a red progress bar on its cover.
-   - Below it, a "Tutti i file" row of every item.
-   - Each cover is a thumbnail of the PDF's first page, or a text card for pasted text.
+1. **Library home screen.** Approved mockup: [`docs/mockups/library-and-picker.html`](../../mockups/library-and-picker.html), part 1.
+   - A dark, Netflix-style screen.
+   - A "Continua ad ascoltare" row: items he has started, each with a red progress bar on its cover.
+   - A "Tutti i file" row: every item.
+   - Covers: a thumbnail of the PDF's first page, or a text card for pasted text.
    - Two clear buttons at the top: "+ Aggiungi PDF" and "Incolla testo".
 2. **Two ways to add material:**
-   - **PDF**, chosen with the Chromebook's file picker. The app keeps a **link** to the file, not a copy, so the file stays where he keeps it.
-   - **Pasted text** in a text box. It is saved in the library as an item with an editable title, defaulting to the first line.
-3. **Choosing what to listen to** (approved: both screens, linked):
-   - **Screen A, "Cosa vuoi ascoltare?":** opens when he taps an item. He chooses "Tutto", a page range ("Pagine…"), or ticks "Sezioni". The duration estimate updates with the selection. A big ▶ button starts playback.
-   - **Screen B, read along:** shown during playback.
+   - **PDF:** chosen with the Chromebook's file picker. The app keeps a **link** to the file (a file handle), not a copy.
+   - **Pasted text:** typed into a text box and saved in the library. Its title can be edited and defaults to the first line.
+3. **Choosing what to listen to.** Approved: both screens, linked. Mockup part 2.
+   - **Screen A, "Cosa vuoi ascoltare?":** opens when he taps an item.
+     - Options: "Tutto", a page range ("Pagine…"), or ticked "Sezioni".
+     - A duration estimate that updates with the selection.
+     - A big ▶ button.
+   - **Screen B, read along:** shown while playing.
      - The text is on screen and the sentence being read is highlighted.
-     - Tapping any paragraph starts reading from there.
-     - A side panel lists sections and the current page, for jumping.
-     - The bottom player has previous, pause and next, a speed control, and the voice name.
-   - Sections appear **only** when the PDF has bookmarks (outline). Otherwise screen A offers pages only.
-4. **Resume:** each item remembers where he stopped (page, paragraph and sentence) and his selection. Tapping a "Continua ad ascoltare" cover resumes directly into screen B.
-5. **Installable and offline:**
-   - He opens a link once in Chrome and clicks "Installa". He then has an "Ascolta" icon in the launcher that opens in its own window.
-   - After the first run, which downloads about 90 MB of model and voices, everything works without internet.
-6. **Voices:** both Italian voices, `if_sara` (default) and `im_nicola`, selectable in the player. Speed from 0.75× to 1.5×.
+     - Tapping any paragraph (the "rows") starts reading from there.
+     - A side panel lists sections and pages for jumping.
+     - A bottom player has previous, pause and next, speed (0.75×–1.5×), and the voice name.
+4. **Sections come from headings.** None of his sample PDFs has bookmarks (they are Google Docs exports), so the app infers headings from formatting: larger or bold lines, such as "La depressione 1873-1896" or "CAPITOLO 10: …".
+   - If the PDF does have bookmarks, use them instead.
+   - If nothing heading-like is found, screen A offers pages only.
+5. **Resume:** each item remembers where he stopped (page, paragraph and sentence) and his last selection. Tapping a "Continua ad ascoltare" cover resumes straight into screen B.
+6. **Two languages, automatically:**
+   - Each sentence is read by the voice of its language: Chinese if Han characters dominate it, Italian otherwise.
+   - A Chinese study text with Italian labels ("UNITÀ 7", "domande:") therefore switches voice by itself.
+7. **Voices he can choose** in a simple settings panel:
+   - Italian: **Riccardo (default)**, Paola, Serena.
+   - Chinese: Xiao Ya 小雅 (default, my call) and Chaowen 超文.
+   - Each voice downloads once, the first time it is needed (30–60 MB), and then works offline.
+8. **Installable and offline.**
+   - He opens a link once in Chrome and clicks "Installa". He gets an "Ascolta" icon in the launcher that opens in its own window.
+   - After the first run, everything except adding a new voice works without internet.
 
 ## Non-goals
 
-- PowerPoint, Word or other formats. PDF and pasted text only. Slides exported to PDF are fine.
+- PowerPoint, Word or other formats. PDF and pasted text only.
 - Scanned PDFs with no text layer (no OCR). The app detects them and says so plainly in Italian.
+- Reading **tables and formulas.** They are skipped. A short spoken marker such as "(tabella saltata)" is the builder's call.
 - Accounts, cloud sync, sharing, multiple users.
-- English or other languages, for both the interface and the voice.
-- Exporting audio files. It was mentioned early, but it isn't in the confirmed scope.
+- Languages other than Italian and Mandarin Chinese.
+- Exporting audio files.
 
 ## Anti-goals (a failure even if it "works")
 
-- Anything that requires him to use a terminal, Linux mode, developer mode, or a settings change beyond Chrome's normal install and file-access prompts.
-- Technical language on screen, such as "ONNX", "WASM", "handle", "permission" in English, or error stack traces.
-- The library silently losing items, or a broken cover with no explanation. A missing file must show "File non trovato" with "Cercalo di nuovo" and "Rimuovi".
-- Reading junk aloud: page numbers, repeated slide headers and footers, "•" symbols, or words split by end-of-line hyphenation.
-- The window freezing while the voice is being generated.
+- **Wrong Chinese tones.** He uses this to study for an oral exam, so a voice that mispronounces would teach him mistakes. The tested pinyin pipeline passed his check, and changes to it must keep it that way.
+- **Waiting.** Long silences after pressing ▶, or pauses between sentences.
+- **Technical words on screen:** "ONNX", "WASM", "thread", "permission" in English, or stack traces.
+- **Silent damage to the library:** losing items silently, or broken covers with no explanation. A missing file shows "File non trovato" with "Cercalo di nuovo" and "Rimuovi".
+- **Reading junk aloud:** page numbers, repeated headers and footers, bullet glyphs (⁃, ), or words split by end-of-line hyphenation.
+- **A frozen window** while speech is being generated.
+- Anything requiring a terminal, Linux mode or developer mode on his side.
+
+## What the voice test showed
+
+The throwaway test page is at `prova-voce/`, live at https://cognoxd.github.io/ascolta-appunti/prova-voce/.
+
+| Engine | Where | First sentence | Generation speed |
+|---|---|---|---|
+| Kokoro-82M (kokoro-js, q8, WASM) | this 24-core PC, Chromium | 6.0 s | 0.4× real time (too slow) |
+| Chromebook system voice (eSpeak) | his Chromebook | instant | n/a: "molto robotica", rejected |
+| **Piper, Italian (Paola/Serena/Riccardo)** | this PC | 0.2–0.3 s | 10–18× real time |
+| **Piper, Italian** | **his Chromebook**, after fixes | **5.5 s** (model load 6.7 s) | **1–1.7× real time ("al limite")** |
+| **Piper, Chinese (Xiao Ya/Chaowen)** | this PC / his Chromebook | 0.5 s / works | 12× / works, **tones correct** per him |
+
+**Conclusion:** Kokoro is unusable on his hardware, even when generating audio ahead of time. Piper is fast enough once started, so the remaining problem is only the **start latency**, which the design hides (see Playback).
 
 ## Constraints
 
-- **Hardware is unknown and may be low-end** (a typical student Chromebook). Speech must start within a few seconds of pressing ▶ and keep up with playback.
-- **Kokoro in the browser:** we use [`kokoro-js`](https://www.npmjs.com/package/kokoro-js) v1.2.x (Apache-2.0), built on Transformers.js, with the model `onnx-community/Kokoro-82M-v1.0-ONNX`.
-  - The quantized model (`model_quantized.onnx`, "q8") is 92 MB. fp32 is 325 MB.
-  - Device is `wasm`, or `webgpu` where available.
-- **Italian is not supported out of the box by kokoro-js.** Its `generate()` and `stream()` accept only the English voices, and its pronunciation step only produces English. The workaround was checked against the source:
-  1. Produce Italian phonemes with the [`phonemizer`](https://www.npmjs.com/package/phonemizer) package, using the eSpeak NG voice `it`. This is the same eSpeak backend kokoro-js already depends on, and it is the backend the Python Kokoro uses for Italian.
-  2. Tokenize with `tts.tokenizer`.
-  3. Call `tts.generate_from_ids(input_ids, { voice: "if_sara", speed })`. This path does not check against the English voice list. It fetches `voices/if_sara.bin` from the same Hugging Face repo, which includes `if_sara` and `im_nicola`, and caches it.
-  - Kokoro's Python pipeline does some Italian-specific text preparation. The builder should check what it does for `lang_code='i'` and mirror anything that matters.
-- **Italian voice quality is lower** than the best English voices (less training data). This is accepted, but it is validated in Milestone 1 before anything else is built.
-- **ChromeOS Chrome only.** We can rely on these Chrome features:
-  - The File System Access API (`showOpenFilePicker`, file handles stored in IndexedDB).
-  - Persistent file permissions. When access lapses, Chrome asks again in its own dialog, and the app must explain this in Italian before triggering it.
-  - Service workers, the Cache API, and installable web app manifests.
-- **Must be served over HTTPS** for installation, service worker and file access. Plan on a free static host. GitHub Pages is the default; see Open questions.
+- **Hardware:** the MT8183 Chromebook. Generation is only slightly faster than real time, so the app must always work ahead and never generate on demand at the moment of playback.
+- **Voices:** [Piper](https://github.com/OHF-Voice/piper1-gpl) VITS models from `huggingface.co/rhasspy/piper-voices`, run with `onnxruntime-web` (1.18 tested).
+  - Italian: `it_IT-riccardo-x_low` (28 MB), `it_IT-paola-medium`, `it_IT-serena-medium` (63 MB each).
+  - Chinese: `zh_CN-xiao_ya-medium` (the dataset licence is non-commercial, which is fine for this free personal app) and `zh_CN-chaowen-medium` (CC0).
+  - Pin the Hugging Face revision so a voice can't change underneath us.
+- **Italian pronunciation:** eSpeak NG, via the `piper_phonemize` WASM build (`@diffusionstudio/piper-wasm`, about 18 MB of data).
+  - Compile the WASM **once**. Instantiate it per sentence with `instantiateWasm` (it is a CLI-style build).
+  - Doing this halved the Chromebook's first-sentence time (16.6 s → 5.5 s, together with warm-up).
+- **Chinese pronunciation:** Piper's newer Chinese voices use `phoneme_type: "pinyin"`.
+  - We reproduce Piper's g2pW front end (`piper_tts/phonemize_chinese.py`) in JS.
+  - Pinyin comes from [`pinyin-pro`](https://www.npmjs.com/package/pinyin-pro) (MIT) with `toneType: "num", v: true, toneSandhi: false`.
+  - Each syllable is split into initial (or `Ø`), final and tone (0 becomes 5). A pad is added after every tone or punctuation group. Digits become Chinese number words.
+  - The working implementation is `prova-voce/piper-worker.js` → `pinyinPhonemize()`. Reuse it as is.
+- **Threads:**
+  - Multi-threaded WASM needs cross-origin isolation (COOP/COEP headers). GitHub Pages can't set headers, so a service worker adds them. The test used `coi-serviceworker`.
+  - The app's own service worker (offline caching) must do the same job; you can't have two.
+  - Default to **4 threads**. Leave the count as a hidden setting.
+- **Platform:** ChromeOS Chrome only. We can rely on:
+  - the File System Access API (handles stored in IndexedDB);
+  - persistent file permissions;
+  - service workers, the Cache API, installable manifests and `navigator.storage.persist()`.
+- **Hosting:** GitHub Pages, public repo `CognoXD/ascolta-appunti`, app at the site root. HTTPS comes free.
+- **Licence:**
+  - `piper_phonemize` bundles eSpeak NG, which is GPL-3.0, so the app's source is published under **GPL-3.0** (my call).
+  - Piper voices and the other libraries are compatible: MIT, Apache-2.0 and CC0.
 
 ## Approaches considered
 
-| | Approach | Trade-off | Verdict |
-|---|---|---|---|
-| **A** | **Installable web app (PWA)** with the model running in Chrome | Easiest install (one link, "Installa"). Best file picker on ChromeOS. Works offline after first run. Needs a one-time hosting step and a ~90 MB first download. | **Chosen** |
-| B | Android app (ChromeOS runs Android apps) | Much more work. Hard to get onto his device without the Play Store. Clumsier file access on ChromeOS. No speed gain. | Rejected |
-| C | Python app in Linux mode, using the official `kokoro` package | Requires enabling Linux mode, often blocked on managed or university devices. Heavier and slower on weak CPUs. Least user-friendly. | Rejected |
+| | Approach | Verdict |
+|---|---|---|
+| **A** | **Installable web app (PWA)**, voices running in Chrome on the device | **Chosen** (by you). Easiest install, best file access on ChromeOS, works offline |
+| B | Android app | Rejected: much more work, harder install, no speed gain |
+| C | Python app in Linux mode | Rejected: needs Linux mode, slow, least user-friendly |
+
+Voice engine within A, decided by the voice test:
+
+| | Engine | Verdict |
+|---|---|---|
+| | Kokoro-82M | Rejected: 0.4× real time on a fast PC; hopeless on the MT8183 |
+| | ChromeOS built-in voices (Web Speech API) | Rejected: only eSpeak Italian on his device, too robotic |
+| | **Piper** (Italian eSpeak voices + Chinese pinyin voices) | **Chosen**: faster than real time on his Chromebook, good voice, correct tones |
 
 ## How it works
 
 ### Overall shape
-- A static single-page app with no backend: HTML, CSS and JS, plus a manifest and a service worker.
-- Speech generation runs in a **Web Worker** so the UI never freezes.
-- Storage is IndexedDB on the device:
-  - library items: id, type (pdf or text), title, file handle or text, thumbnail, page count, outline, progress, last selection, last opened;
-  - settings: voice, speed.
-- Call `navigator.storage.persist()` so Chrome doesn't evict the library.
-- Optional, if cheap: declare `file_handlers` for `application/pdf` in the manifest, so "Apri con → Ascolta" works from the ChromeOS Files app.
+- A static single-page app with no backend, plus a manifest and one service worker. The service worker:
+  - caches the app files and libraries for offline use;
+  - adds COOP/COEP headers so the model can use threads.
+- Speech runs in **one dedicated Web Worker** (a classic worker: the libraries rely on `importScripts`) that holds the loaded voices. The UI never blocks.
+- Self-host the libraries (onnxruntime-web, piper_phonemize, pinyin-pro) inside the app instead of loading them from jsDelivr, so offline works reliably.
+- Voices are fetched from Hugging Face on first use and kept in the Cache API.
+- IndexedDB stores:
+  - library items: id, type (pdf or text), title, file handle or text, thumbnail, page count, sections, progress, last selection, last opened;
+  - settings: Italian voice, Chinese voice, speed, threads.
 
 ### PDFs
-- Use **PDF.js** to:
-  - render the first-page thumbnail when the file is added;
-  - read `getOutline()` for sections, resolving each destination to a start page (a section ends where the next begins);
-  - extract text per page.
-- Turn PDF.js text items into **paragraphs**, the tappable "rows" in screen B:
-  - group by line position;
-  - join lines;
+- PDF.js does three things:
+  - renders the first-page thumbnail when the file is added;
+  - reads bookmarks if present;
+  - extracts text per page, with font size and font name for each text item.
+- **Paragraphs:**
+  - group items into lines by position;
+  - join lines, without a space between Chinese characters;
   - merge hyphenated line breaks;
-  - drop bullet glyphs;
-  - drop lines that repeat on most pages (headers and footers);
-  - drop bare page numbers.
-- Split paragraphs into **sentences** for synthesis and highlighting.
-- No text layer at all means a scanned PDF. Show a friendly Italian message and do not add a broken item.
-- Re-extracting on every open is acceptable. Caching the extracted text is the builder's call.
+  - remove bullet glyphs (⁃ U+2043, private-use bullets such as U+F0B7, •);
+  - remove lines repeated on most pages (headers and footers) and bare page numbers.
+- **Headings:** lines whose font size or weight stands out from the page's body text. Each heading starts a section running until the next one, and is read as its own sentence.
+- **Reading normalisation for Italian:**
+  - "→" becomes a pause;
+  - a year range like "1848-1873" is read as two years, not "meno";
+  - text in parentheses is kept.
+- **Tables and formulas are skipped.** The builder chooses heuristics, for example lines made mostly of digits, symbols or math glyphs, or text items laid out in aligned columns.
+- **Sentences:**
+  - split per language, using `Intl.Segmenter` with locale "it" or "zh";
+  - assign each sentence a language (Han ratio over 25% means Chinese, the same rule as the test page);
+  - consecutive same-language sentences go to the same voice.
+- A PDF with no text layer means a scanned file. Show a friendly Italian message and add nothing.
 
-### Playback
-- Synthesize sentence by sentence, staying 1–2 sentences ahead of what is playing. Play gapless through Web Audio, highlight the current sentence, and auto-scroll.
-- Respect the selection from screen A. Stop at the end of it with a clear "Fine della selezione" state.
-- Save progress at least on every sentence change and on pause or close.
-- Previous/next jumps by sentence, holding by paragraph (the builder may choose another sensible mapping). Speed changes apply from the next sentence.
+### Playback (hiding the slow start)
+1. **When the app opens:** start loading the default voice(s) in the worker, including a warm-up sentence. This takes about 7 s on his device, while he is still looking at the library. A Chinese voice is loaded only once a Chinese item is opened.
+2. **When screen A opens:** immediately generate the **first sentence** of the default selection, or of the resume point. Generate it again if he changes the selection. In the normal case ▶ starts instantly.
+3. **While playing:** keep at least 2 sentences ahead, and more on the slow device. Play gapless through Web Audio. Highlight and auto-scroll. Stop at the end of the selection with "Fine della selezione".
+4. **Start latency budget:** if the first sentence is not ready, show a small "Preparo la voce…" spinner on the ▶ button. Never leave a silent, unexplained wait.
+5. Save progress on every sentence change and on pause or close.
+6. Speed changes apply from the next generated sentence (Piper `length_scale / speed`), so sentences already generated ahead are thrown away.
 
 ### First run
-- Show a friendly screen: "Sto preparando la voce… (solo la prima volta, circa 90 MB)", with a real progress bar from Transformers.js's `progress_callback`.
+- A friendly screen: "Preparo la voce… (solo la prima volta, circa 30 MB)", with a progress bar.
 - Later launches load from cache with no internet.
 
 ## Delivery order
 
-1. **Milestone 1, voice test (throwaway, go/no-go gate):** a single page where you type Italian text and hear Sara and Nicola.
-   - Run it on **his** Chromebook.
-   - Show:
-     - time to first audio;
-     - real-time factor (seconds of generation per second of audio), for `wasm`+q8 and, if available, `webgpu`.
-   - Show him the result before building further.
-   - If it's too slow, revisit q4, shorter chunks, or WebGPU before continuing.
-2. The library, adding PDFs, pasted text, thumbnails and persistence.
-3. Screen A (selection), PDF text extraction and the paragraph clean-up.
-4. Screen B (read along), the player and resume.
-5. Install and offline (manifest, service worker), and deploy.
+1. ~~Voice test, go/no-go~~ **Done.** Piper passed on his Chromebook, for Italian and Chinese.
+2. App skeleton:
+   - installable manifest;
+   - a service worker with offline caching and cross-origin isolation;
+   - the speech worker, with the code taken from the test page;
+   - settings (voice, speed).
+3. Library: adding PDFs, pasted text, thumbnails, persistence, the missing-file flow.
+4. PDF text pipeline: paragraphs, headings and sections, clean-up, language tagging, skipping tables and formulas. Tune it on his three sample PDFs (history, marketing, Chinese).
+5. Screen A (selection) with pre-generation of the first sentence.
+6. Screen B (read along), the player, and resume.
+7. Polish and deploy to GitHub Pages at the site root (the test page can stay at `/prova-voce/` or be removed).
 
 ## Left to the builder
 
-- Framework and bundler (a light setup is preferred: Vite with plain JS/TS or Preact).
-- Exact styling, within the approved Netflix-style mockup: dark background, red accent, cover rows.
-- Paragraph and header-detection heuristics, sentence splitter details, look-ahead depth.
-- Whether to use `webgpu` and which dtype, based on Milestone 1 measurements.
+- Framework and bundler. A light setup is preferred: Vite with plain JS or TS, or Preact.
+- Exact styling, within the approved mockup.
+- The heuristics for paragraphs, headings, headers and footers, and tables and formulas.
+- Look-ahead depth, the cache and eviction policy for generated audio, and where the speed control lives.
 - The Italian wording of messages, as long as it is plain and friendly.
 
-## Open questions
+## Calls I made (check these)
 
-1. **Hosting:** under whose GitHub account (or which other static host) should the app be published so he can install it?
-2. **His Chromebook model:** needed to judge Milestone 1 results (the CPU matters a lot).
+- Xiao Ya is the default Chinese voice. Chaowen is selectable.
+- The app is published under GPL-3.0, because of eSpeak NG.
+- Tables and formulas are skipped silently or with a short spoken marker (the builder decides which).
+- Sections are inferred from heading formatting when there are no bookmarks.
+- 4 CPU threads by default.

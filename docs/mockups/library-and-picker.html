@@ -1,0 +1,99 @@
+<style>
+  .nf{background:#141414;color:#eee;font-family:system-ui,sans-serif;border-radius:8px;padding:18px 20px}
+  .nf h4{margin:14px 0 8px;font-size:15px;color:#fff}
+  .nf .top{display:flex;justify-content:space-between;align-items:center}
+  .nf .logo{color:#e50914;font-weight:800;font-size:20px;letter-spacing:.5px}
+  .nf .btn{background:#e50914;color:#fff;border:0;border-radius:4px;padding:8px 14px;font-weight:600;font-size:13px}
+  .nf .btn2{background:#333;color:#fff;border:0;border-radius:4px;padding:8px 14px;font-size:13px;margin-left:6px}
+  .nf .row{display:flex;gap:10px;overflow:hidden}
+  .nf .tile{width:130px;flex:none}
+  .nf .cover{height:170px;background:#f4f1ea;border-radius:4px;padding:8px;color:#333;font-size:8px;line-height:1.5;position:relative;overflow:hidden}
+  .nf .cover b{font-size:10px;display:block;margin-bottom:4px}
+  .nf .bar{position:absolute;left:0;bottom:0;height:4px;background:#e50914}
+  .nf .t{font-size:12px;margin-top:5px}
+  .nf .s{font-size:11px;color:#999}
+  .nf .txt{background:#2a2a2a;color:#ddd}
+  .nf .chip{display:inline-block;background:#2a2a2a;border:1px solid #444;border-radius:14px;padding:4px 10px;font-size:12px;margin:3px}
+  .nf .chip.on{background:#fff;color:#111}
+  .nf .sec{display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1px solid #2a2a2a;font-size:13px}
+  .nf .box{width:14px;height:14px;border:2px solid #888;border-radius:3px}
+  .nf .box.on{background:#e50914;border-color:#e50914}
+  .nf .para{padding:6px 8px;border-radius:4px;font-size:12.5px;line-height:1.5;color:#bbb}
+  .nf .para.now{background:#3a1416;color:#fff;border-left:3px solid #e50914}
+  .nf .player{display:flex;align-items:center;gap:10px;background:#000;border-radius:6px;padding:8px 12px;margin-top:10px;font-size:12px}
+  .nf .side{width:150px;flex:none;border-right:1px solid #2a2a2a;padding-right:10px;font-size:12px}
+  .nf .side div{padding:5px 4px;color:#aaa}
+  .nf .side .cur{color:#fff;font-weight:600}
+</style>
+
+<h2>1. La libreria (schermata iniziale)</h2>
+<p class="subtitle">What he sees when he opens the app. Covers are thumbnails of each PDF's first page; the red bar shows how far he's listened.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Libreria</div>
+  <div class="mockup-body">
+    <div class="nf">
+      <div class="top"><span class="logo">ASCOLTA</span><span><button class="btn">+ Aggiungi PDF</button><button class="btn2">✎ Incolla testo</button></span></div>
+      <h4>Continua ad ascoltare</h4>
+      <div class="row">
+        <div class="tile"><div class="cover"><b>Analisi II – Lez. 7</b>Integrali doppi. Sia D ⊂ ℝ² un dominio normale rispetto all'asse x…<div class="bar" style="width:62%"></div></div><div class="t">Analisi II – Lez. 7</div><div class="s">pag. 14 di 23</div></div>
+        <div class="tile"><div class="cover"><b>Fisica Tecnica</b>Primo principio della termodinamica per sistemi aperti…<div class="bar" style="width:30%"></div></div><div class="t">Fisica Tecnica – slide</div><div class="s">pag. 9 di 41</div></div>
+      </div>
+      <h4>Tutti i file</h4>
+      <div class="row">
+        <div class="tile"><div class="cover"><b>Diritto Privato</b>Cap. 3 – Il contratto. Nozione e requisiti essenziali…</div><div class="t">Diritto Privato cap. 3</div><div class="s">PDF · 58 pag.</div></div>
+        <div class="tile"><div class="cover txt"><b style="color:#fff">Appunti incollati</b>Riassunto della lezione di martedì sulla rivoluzione francese…</div><div class="t">Riassunto storia</div><div class="s">Testo · 4 min</div></div>
+        <div class="tile"><div class="cover"><b>Economia Az.</b>Lo stato patrimoniale e il conto economico…</div><div class="t">Economia Aziendale</div><div class="s">PDF · 12 pag.</div></div>
+        <div class="tile"><div class="cover"><b>Chimica</b>Legame covalente e teoria VSEPR…</div><div class="t">Chimica – esercizi</div><div class="s">PDF · 7 pag.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2 style="margin-top:36px">2. Choosing what to listen to: which feels right?</h2>
+<p class="subtitle">After he taps a file. Click the one you prefer (or tell me to combine them).</p>
+
+<div class="cards">
+  <div class="card" data-choice="a-picker" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="nf">
+        <div style="font-size:17px;font-weight:700">Diritto Privato cap. 3</div>
+        <div class="s" style="margin-bottom:10px">58 pagine · ~1 h 40 min</div>
+        <div style="font-size:13px;margin-bottom:4px">Cosa vuoi ascoltare?</div>
+        <span class="chip on">Tutto</span><span class="chip">Pagine…</span><span class="chip">Sezioni</span>
+        <div style="margin-top:10px">
+          <div class="sec"><div class="box on"></div>3.1 Nozione di contratto <span class="s" style="margin-left:auto">pag. 1–6</span></div>
+          <div class="sec"><div class="box on"></div>3.2 Requisiti essenziali <span class="s" style="margin-left:auto">pag. 7–19</span></div>
+          <div class="sec"><div class="box"></div>3.3 La forma <span class="s" style="margin-left:auto">pag. 20–31</span></div>
+          <div class="sec"><div class="box"></div>3.4 Invalidità <span class="s" style="margin-left:auto">pag. 32–58</span></div>
+        </div>
+        <div style="margin-top:12px"><button class="btn">▶ Ascolta selezione (19 pag.)</button></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A · Choose first, then listen</h3><p>A simple "what do you want to listen to?" screen: everything, a page range, or tick sections. Then press play. Fastest for "just play chapter 3.2".</p></div>
+  </div>
+
+  <div class="card" data-choice="b-reader" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="nf">
+        <div style="display:flex;gap:12px">
+          <div class="side">
+            <div style="color:#666;font-size:11px">SEZIONI</div>
+            <div>3.1 Nozione</div><div class="cur">▸ 3.2 Requisiti</div><div>3.3 La forma</div><div>3.4 Invalidità</div>
+            <div style="color:#666;font-size:11px;margin-top:8px">PAGINA</div><div>◂ 8 / 58 ▸</div>
+          </div>
+          <div style="flex:1">
+            <div class="para">I requisiti essenziali del contratto sono indicati dall'art. 1325 c.c.</div>
+            <div class="para now">Essi sono: l'accordo delle parti, la causa, l'oggetto e la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.</div>
+            <div class="para">L'accordo si forma con l'incontro tra proposta e accettazione…</div>
+            <div class="para">Tocca un paragrafo per iniziare da lì.</div>
+          </div>
+        </div>
+        <div class="player">⏮ ⏸ ⏭ <span style="flex:1;height:3px;background:#444;position:relative"><span style="position:absolute;left:0;top:0;height:3px;width:20%;background:#e50914"></span></span> 1.0× · Sara</div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B · Read along</h3><p>The text is shown and the current sentence lights up as it's read. Tap any paragraph (row) to start there; jump by section or page on the side. Better for studying along with the text.</p></div>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:18px">My pick: <b>both, linked</b>. A comes up when he opens a file; pressing play goes into B. Sections appear only when the PDF has bookmarks or a table of contents; otherwise just pages.</p>
