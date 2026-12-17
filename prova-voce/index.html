@@ -41,7 +41,7 @@
 <body>
 <main>
   <h1>Prova voce</h1>
-  <p class="sub big2">1. Scrivi o incolla un pezzo dei tuoi appunti qui sotto.<br>2. Scegli una voce e premi <b>▶ Ascolta</b>.<br>3. Prova le voci e dimmi quale ti piace di più. Le voci Piper la prima volta scaricano circa 60 MB.</p>
+  <p class="sub big2">1. Scrivi o incolla un pezzo dei tuoi appunti qui sotto.<br>2. Scegli una voce e premi <b>▶ Ascolta</b>.<br>3. Prova le voci e dimmi quale ti piace di più. Ogni voce la prima volta si scarica (30–60 MB).<br>Per il cinese scegli una voce cinese: il testo di esempio cambia da solo.</p>
 
   <textarea id="text">Oggi parliamo dei requisiti essenziali del contratto. Secondo l'articolo 1325 del codice civile, i requisiti sono quattro: l'accordo delle parti, la causa, l'oggetto e la forma. L'accordo si forma quando la proposta incontra l'accettazione. La causa è la funzione economico-sociale del contratto. Se manca uno di questi elementi, il contratto è nullo.</textarea>
 
@@ -79,7 +79,11 @@ const hasGPU = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(
 $("device").innerHTML = `<option value="wasm">CPU (wasm)</option>` + (hasGPU ? `<option value="webgpu">Scheda grafica (WebGPU)</option>` : "");
 $("speed").oninput = () => ($("speedv").textContent = (+$("speed").value).toFixed(2) + "×");
 
-const PIPER = [["paola", "Paola (femminile)"], ["serena", "Serena (femminile)"], ["riccardo", "Riccardo (maschile, più veloce, qualità più bassa)"]];
+const PIPER = [["riccardo", "Riccardo (maschile, ~30 MB)"], ["paola", "Paola (femminile)"], ["serena", "Serena (femminile)"]];
+const PIPER_ZH = [["xiaoya", "Xiao Ya 小雅 (femminile)"], ["chaowen", "Chaowen 超文"]];
+const SAMPLE_IT = $("text").value;
+const SAMPLE_ZH = "新的一年快到了，您辛苦地工作了一年以后，终于可以休假了。或者您是学生，努力地学习了一个学期，还参加了很多课后小组活动。但是假期的时候，您一般都做什么呢？如果今年您想过一个不一样的假期，请参加我们为您安排的“三亚暖冬计划”。";
+const isZh = (t) => (t.match(/[\u4e00-\u9fff]/g) || []).length > t.length / 4;
 const KOKORO = [["if_sara", "Sara"], ["im_nicola", "Nicola"]];
 let worker = null, loadedKey = "", ready = false, loadMs = 0, threads = 1, run = 0, ctx = null;
 let files = {};
@@ -90,10 +94,11 @@ const itVoices = () => speechSynthesis.getVoices().filter((v) => v.lang.toLowerC
 const workerKey = () => engine() === "kokoro" ? `kokoro|${$("device").value}|${$("dtype").value}` : `piper|${vid()}|${$("threads").value}`;
 
 function fillVoices() {
-  const keep = sel() || "piper:paola";
+  const keep = sel() || "piper:riccardo";
   const all = speechSynthesis.getVoices(), vs = itVoices();
   $("voice").innerHTML =
-    `<optgroup label="Piper (si scarica una volta, ~60 MB)">${PIPER.map(([id, n]) => `<option value="piper:${id}">${n}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Italiano (Piper, si scarica una volta, ~60 MB)">${PIPER.map(([id, n]) => `<option value="piper:${id}">${n}</option>`).join("")}</optgroup>` +
+    `<optgroup label="Cinese (Piper, ~60 MB)">${PIPER_ZH.map(([id, n]) => `<option value="piper:${id}">${n}</option>`).join("")}</optgroup>` +
     `<optgroup label="Voci del Chromebook">${vs.length ? vs.map((v) => `<option value="sys:${v.voiceURI}">${v.name || "(senza nome)"}${v.localService ? "" : " (online)"}</option>`).join("") : `<option value="sys:">Voce predefinita del Chromebook</option>`}</optgroup>` +
     `<optgroup label="Kokoro (molto lenta su Chromebook)">${KOKORO.map(([id, n]) => `<option value="kokoro:${id}">${n}</option>`).join("")}</optgroup>`;
   if ([...$("voice").options].some((o) => o.value === keep)) $("voice").value = keep;
@@ -101,6 +106,8 @@ function fillVoices() {
 }
 
 function onVoiceChange() {
+  const wantZh = PIPER_ZH.some(([id]) => vid() === id);
+  if (wantZh !== isZh($("text").value) && [SAMPLE_IT, SAMPLE_ZH].includes($("text").value)) $("text").value = wantZh ? SAMPLE_ZH : SAMPLE_IT;
   $("tech").style.display = engine() === "sys" ? "none" : "";
   document.querySelectorAll(".kk").forEach((e) => (e.style.display = engine() === "kokoro" ? "" : "none"));
   if (engine() === "sys") {
@@ -209,7 +216,7 @@ $("play").onclick = () => {
   run++;
   speechSynthesis.cancel();
   ctx?.close(); ctx = engine() === "sys" ? null : new AudioContext();
-  const seg = new Intl.Segmenter("it", { granularity: "sentence" });
+  const seg = new Intl.Segmenter(isZh($("text").value) ? "zh" : "it", { granularity: "sentence" });
   sentences = [...seg.segment($("text").value.replace(/\s+/g, " ").trim())].map((s) => s.segment.trim()).filter(Boolean);
   $("read").innerHTML = sentences.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(" ");
   next = 0; playIdx = 0; inflight = 0; pending.clear(); playAt = 0; firstAt = 0; totAudio = 0; totGen = 0;
