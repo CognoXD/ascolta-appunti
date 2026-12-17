@@ -75,6 +75,7 @@
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
+const V = "6"; // bump on every change: GitHub Pages caches files for 10 minutes, so worker URLs carry a version
 const hasGPU = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
 $("device").innerHTML = `<option value="wasm">CPU (wasm)</option>` + (hasGPU ? `<option value="webgpu">Scheda grafica (WebGPU)</option>` : "");
 $("speed").oninput = () => ($("speedv").textContent = (+$("speed").value).toFixed(2) + "×");
@@ -125,10 +126,10 @@ function load() {
   ready = false; files = {}; loadedKey = workerKey(); $("play").disabled = true; $("prog").style.width = "0";
   $("status").textContent = "Sto scaricando e preparando la voce (solo la prima volta ci vuole un po')…";
   if (engine() === "kokoro") {
-    worker = new Worker("worker.js", { type: "module" });
+    worker = new Worker("worker.js?v=" + V, { type: "module" });
     worker.postMessage({ type: "load", device: $("device").value, dtype: $("dtype").value });
   } else {
-    worker = new Worker("piper-worker.js");
+    worker = new Worker("piper-worker.js?v=" + V);
     worker.postMessage({ type: "load", voice: vid(), threads: +$("threads").value });
   }
   worker.onmessage = onMsg;

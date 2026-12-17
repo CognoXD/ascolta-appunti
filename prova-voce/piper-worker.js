@@ -128,7 +128,10 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
       const t0 = performance.now(), path = HF + VOICES[data.voice];
-      cfg = await fetch(path + ".onnx.json").then((r) => r.json());
+      if (!VOICES[data.voice]) throw new Error(`Voce sconosciuta "${data.voice}": ricarica la pagina con Ctrl+Shift+R.`);
+      const res = await fetch(path + ".onnx.json");
+      if (!res.ok) throw new Error(`Non riesco a scaricare la voce (errore ${res.status}). Controlla la connessione e ricarica la pagina.`);
+      cfg = await res.json();
       const pinyin = cfg.phoneme_type === "pinyin";
       const [model, w, d] = await Promise.all([
         fetchCached(path + ".onnx", "voce"),
