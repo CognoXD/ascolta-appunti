@@ -15,7 +15,7 @@ const VOICES = {
 };
 importScripts(ORT + "ort.min.js", PHON + ".js");
 ort.env.wasm.wasmPaths = ORT;
-// Default 4: low-end ARM Chromebooks have 4 fast + 4 slow cores, mixing them tends to slow ONNX down.
+// Set at load time (default 4): low-end ARM Chromebooks have 4 fast + 4 slow cores, and mixing them tends to slow ONNX down.
 ort.env.wasm.numThreads = 1;
 
 let session = null, cfg = null, phonModule = null, phonData = null;

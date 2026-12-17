@@ -39,10 +39,11 @@ A university student wants to **listen** to his notes and lecture slides instead
 6. **Two languages, automatically:**
    - Each sentence is read by the voice of its language: Chinese if Han characters dominate it, Italian otherwise.
    - A Chinese study text with Italian labels ("UNITÀ 7", "domande:") therefore switches voice by itself.
-7. **Voices he can choose** in a simple settings panel:
-   - Italian: **Riccardo (default)**, Paola, Serena.
-   - Chinese: Xiao Ya 小雅 (default, confirmed) and Chaowen 超文.
-   - Each voice downloads once, the first time it is needed (30–60 MB), and then works offline.
+7. **Voices he can choose** in a simple settings panel. Only Piper and Kokoro voices are offered; the Chromebook's built-in system voices (eSpeak) are not.
+   - Italian, Piper: **Riccardo (default)**, Paola, Serena.
+   - Chinese, Piper: **Xiao Ya 小雅 (default, confirmed)** and Chaowen 超文.
+   - Italian, Kokoro: Sara and Nicola. These are labelled in the UI as "alta qualità, molto lenta su questo Chromebook": on his device they cannot keep up with playback.
+   - Each voice downloads once, the first time it is needed (30–92 MB), and then works offline.
 8. **Installable and offline.**
    - He opens a link once in Chrome and clicks "Installa". He gets an "Ascolta" icon in the launcher that opens in its own window.
    - After the first run, everything except adding a new voice works without internet.
@@ -95,6 +96,11 @@ The throwaway test page is at `prova-voce/`, live at https://cognoxd.github.io/a
   - Pinyin comes from [`pinyin-pro`](https://www.npmjs.com/package/pinyin-pro) (MIT) with `toneType: "num", v: true, toneSandhi: false`.
   - Each syllable is split into initial (or `Ø`), final and tone (0 becomes 5). A pad is added after every tone or punctuation group. Digits become Chinese number words.
   - The working implementation is `prova-voce/piper-worker.js` → `pinyinPhonemize()`. Reuse it as is.
+- **Kokoro (optional voice):**
+  - Use `kokoro-js` with Italian phonemes from the `espeak-ng` WASM package, voices `if_sara` and `im_nicola`.
+  - Reuse the working path from `prova-voce/worker.js`: eSpeak phonemes with Kokoro's misaki substitutions, then `generate_from_ids`, because kokoro-js's own `generate()` only accepts English voices.
+  - It is Italian only. Kokoro's Chinese needs misaki's zh G2P, which has no JS port; out of scope.
+  - With Kokoro selected, generate-ahead cannot keep up on the MT8183. The player says so ("Sto preparando l'audio…") rather than stalling silently.
 - **Threads:**
   - Multi-threaded WASM needs cross-origin isolation (COOP/COEP headers). GitHub Pages can't set headers, so a service worker adds them. The test used `coi-serviceworker`.
   - The app's own service worker (offline caching) must do the same job; you can't have two.
@@ -107,6 +113,11 @@ The throwaway test page is at `prova-voce/`, live at https://cognoxd.github.io/a
 - **Licence:**
   - `piper_phonemize` bundles eSpeak NG, which is GPL-3.0, so the app's source is published under **GPL-3.0** (my call).
   - Piper voices and the other libraries are compatible: MIT, Apache-2.0 and CC0.
+
+## Conventions
+
+- Everything the user sees is in Italian.
+- All code comments, the README and the docs are in English.
 
 ## Approaches considered
 
@@ -121,8 +132,9 @@ Voice engine within A, decided by the voice test:
 | | Engine | Verdict |
 |---|---|---|
 | | Kokoro-82M | Rejected: 0.4× real time on a fast PC; hopeless on the MT8183 |
-| | ChromeOS built-in voices (Web Speech API) | Rejected: only eSpeak Italian on his device, too robotic |
-| | **Piper** (Italian eSpeak voices + Chinese pinyin voices) | **Chosen**: faster than real time on his Chromebook, good voice, correct tones |
+| | ChromeOS built-in voices (Web Speech API) | Rejected and **not offered** (your decision): only eSpeak Italian on his device, too robotic |
+| | **Piper** (Italian eSpeak voices + Chinese pinyin voices) | **Chosen** as the default engine: faster than real time on his Chromebook, good voice, correct tones |
+| | Kokoro-82M, Italian | **Kept as an optional voice** (your decision), clearly labelled as slow on his device |
 
 ## How it works
 

@@ -59,8 +59,6 @@
     <button id="stop" class="sec" disabled>■ Stop</button>
   </div>
   <div id="status">Preparazione…</div>
-  <div id="sysnote" class="sub" hidden></div>
-  <div id="voiceinfo" class="big2" style="margin-top:10px"></div>
   <div class="bar"><div id="prog"></div></div>
 
   <div id="read"></div>
@@ -75,7 +73,7 @@
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
-const V = "6"; // bump on every change: GitHub Pages caches files for 10 minutes, so worker URLs carry a version
+const V = "7"; // bump on every change: GitHub Pages caches files for 10 minutes, so worker URLs carry a version
 const hasGPU = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
 $("device").innerHTML = `<option value="wasm">CPU (wasm)</option>` + (hasGPU ? `<option value="webgpu">Scheda grafica (WebGPU)</option>` : "");
 $("speed").oninput = () => ($("speedv").textContent = (+$("speed").value).toFixed(2) + "×");
@@ -91,31 +89,20 @@ let files = {};
 const sel = () => $("voice").value;
 const engine = () => sel().split(":")[0];
 const vid = () => sel().slice(engine().length + 1);
-const itVoices = () => speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("it"));
 const workerKey = () => engine() === "kokoro" ? `kokoro|${$("device").value}|${$("dtype").value}` : `piper|${vid()}|${$("threads").value}`;
 
 function fillVoices() {
-  const keep = sel() || "piper:riccardo";
-  const all = speechSynthesis.getVoices(), vs = itVoices();
   $("voice").innerHTML =
     `<optgroup label="Italiano (Piper, si scarica una volta, ~60 MB)">${PIPER.map(([id, n]) => `<option value="piper:${id}">${n}</option>`).join("")}</optgroup>` +
     `<optgroup label="Cinese (Piper, ~60 MB)">${PIPER_ZH.map(([id, n]) => `<option value="piper:${id}">${n}</option>`).join("")}</optgroup>` +
-    `<optgroup label="Voci del Chromebook">${vs.length ? vs.map((v) => `<option value="sys:${v.voiceURI}">${v.name || "(senza nome)"}${v.localService ? "" : " (online)"}</option>`).join("") : `<option value="sys:">Voce predefinita del Chromebook</option>`}</optgroup>` +
-    `<optgroup label="Kokoro (molto lenta su Chromebook)">${KOKORO.map(([id, n]) => `<option value="kokoro:${id}">${n}</option>`).join("")}</optgroup>`;
-  if ([...$("voice").options].some((o) => o.value === keep)) $("voice").value = keep;
-  $("voiceinfo").innerHTML = `<details><summary>Voci di sistema trovate: ${all.length} (${vs.length} in italiano)</summary><ul>${all.map((v) => `<li>${v.name || "(senza nome)"} — ${v.lang}${v.localService ? "" : " (online)"}${v.default ? " ★ predefinita" : ""}</li>`).join("")}</ul></details>`;
+    `<optgroup label="Kokoro, italiano (alta qualità ma molto lenta su Chromebook)">${KOKORO.map(([id, n]) => `<option value="kokoro:${id}">${n}</option>`).join("")}</optgroup>`;
+  $("voice").value = "piper:riccardo";
 }
 
 function onVoiceChange() {
   const wantZh = PIPER_ZH.some(([id]) => vid() === id);
   if (wantZh !== isZh($("text").value) && [SAMPLE_IT, SAMPLE_ZH].includes($("text").value)) $("text").value = wantZh ? SAMPLE_ZH : SAMPLE_IT;
-  $("tech").style.display = engine() === "sys" ? "none" : "";
   document.querySelectorAll(".kk").forEach((e) => (e.style.display = engine() === "kokoro" ? "" : "none"));
-  if (engine() === "sys") {
-    $("play").disabled = false; $("prog").style.width = "0";
-    $("status").textContent = "Voce del Chromebook: non serve scaricare nulla. Premi ▶ Ascolta.";
-    return;
-  }
   if (workerKey() !== loadedKey) load();
   else { $("play").disabled = !ready; if (ready) $("status").textContent = "Pronto. Premi ▶ Ascolta."; }
 }
@@ -189,34 +176,9 @@ function highlight(i) {
   document.querySelectorAll("#read span").forEach((s, k) => { s.className = k === i ? "now" : (i === -1 || k < i) ? "done" : ""; });
 }
 
-function playSystem(myRun) {
-  const v = itVoices().find((x) => x.voiceURI === vid());
-  $("loadt").textContent = "nessuno"; $("thr").textContent = "–";
-  $("eng").textContent = v ? `${v.name} — ${v.localService ? "sul dispositivo" : "online"}` : "predefinita";
-  $("rtf").textContent = "istantanea"; $("verdict").innerHTML = `<span class="ok">✓ nessuna attesa</span>`;
-  let i = 0;
-  const sayNext = () => {
-    if (myRun !== run) return;
-    if (i >= sentences.length) { highlight(-1); $("status").textContent = "Fine."; $("stop").disabled = true; return; }
-    const k = i, u = new SpeechSynthesisUtterance(sentences[k]);
-    u.lang = "it-IT"; if (v) u.voice = v; u.rate = +$("speed").value;
-    u.onstart = () => {
-      if (myRun !== run) return;
-      if (k === 0) { $("ttfa").textContent = ((performance.now() - started) / 1000).toFixed(1) + " s"; $("stats").hidden = false; }
-      highlight(k);
-      $("status").innerHTML = `Sta leggendo: <b>${v ? (v.name || "(senza nome)") + " — " + v.lang : "voce predefinita"}</b>`;
-    };
-    u.onend = () => { i++; sayNext(); };
-    u.onerror = (e) => { if (!["interrupted", "canceled"].includes(e.error)) $("status").innerHTML = `<span class="bad">Errore voce:</span> ${e.error}`; };
-    speechSynthesis.speak(u);
-  };
-  sayNext();
-}
-
 $("play").onclick = () => {
   run++;
-  speechSynthesis.cancel();
-  ctx?.close(); ctx = engine() === "sys" ? null : new AudioContext();
+  ctx?.close(); ctx = new AudioContext();
   const seg = new Intl.Segmenter(isZh($("text").value) ? "zh" : "it", { granularity: "sentence" });
   sentences = [...seg.segment($("text").value.replace(/\s+/g, " ").trim())].map((s) => s.segment.trim()).filter(Boolean);
   $("read").innerHTML = sentences.map((s) => `<span>${s.replace(/</g, "&lt;")}</span>`).join(" ");
@@ -225,16 +187,14 @@ $("play").onclick = () => {
   $("stats").hidden = true;
   $("status").textContent = "Genero la voce…"; $("stop").disabled = false;
   started = performance.now();
-  if (engine() === "sys") return playSystem(run);
   $("loadt").textContent = (loadMs / 1000).toFixed(1) + " s";
   $("eng").textContent = engine() === "kokoro" ? ($("device").value === "webgpu" ? "Kokoro, scheda grafica" : "Kokoro, CPU") : "Piper, CPU";
   $("thr").textContent = crossOriginIsolated ? `più thread (${threads} di ${navigator.hardwareConcurrency} core)` : "1 solo (lento)";
   pump();
 };
-$("stop").onclick = () => { run++; speechSynthesis.cancel(); ctx?.close(); ctx = null; highlight(-1); $("status").textContent = "Fermato."; $("stop").disabled = true; };
+$("stop").onclick = () => { run++; ctx?.close(); ctx = null; highlight(-1); $("status").textContent = "Fermato."; $("stop").disabled = true; };
 $("voice").onchange = onVoiceChange;
 $("device").onchange = load; $("dtype").onchange = load; $("threads").onchange = load;
-speechSynthesis.onvoiceschanged = fillVoices;
 fillVoices();
 onVoiceChange();
 </script>
