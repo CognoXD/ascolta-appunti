@@ -59,6 +59,7 @@
   </div>
   <div id="status">Preparazione…</div>
   <div id="sysnote" class="sub" hidden></div>
+  <div id="voiceinfo" class="big2" style="margin-top:10px"></div>
   <div class="bar"><div id="prog"></div></div>
 
   <div id="read"></div>
@@ -86,8 +87,12 @@ function fillVoices() {
     $("voice").innerHTML = `<option value="if_sara">Sara (femminile)</option><option value="im_nicola">Nicola (maschile)</option>`;
     return;
   }
-  const vs = itVoices();
-  $("voice").innerHTML = vs.map((v) => `<option value="${v.voiceURI}">${v.name}${v.localService ? "" : " (online)"}</option>`).join("");
+  const all = speechSynthesis.getVoices(), vs = itVoices();
+  $("voice").innerHTML = vs.length
+    ? vs.map((v) => `<option value="${v.voiceURI}">${v.name || "(senza nome)"}${v.localService ? "" : " (online)"}</option>`).join("")
+    : `<option value="">Voce predefinita del Chromebook</option>`;
+  $("voiceinfo").innerHTML = `Voci trovate su questo computer: <b>${all.length}</b> in totale, <b>${vs.length}</b> in italiano.` +
+    (all.length ? `<details><summary>Elenco di tutte le voci</summary><ul>${all.map((v) => `<li>${v.name || "(senza nome)"} — ${v.lang}${v.localService ? "" : " (online)"}${v.default ? " ★ predefinita" : ""}</li>`).join("")}</ul></details>` : "");
   $("sysnote").hidden = !!vs.length;
   $("sysnote").textContent = vs.length ? "" : "Nessuna voce italiana trovata. Su ChromeOS: Impostazioni › Accessibilità › Sintesi vocale › Impostazioni voce, e aggiungi l'italiano.";
 }
@@ -121,6 +126,7 @@ function playSystem(myRun) {
       if (myRun !== run) return;
       if (k === 0) { $("ttfa").textContent = ((performance.now() - started) / 1000).toFixed(1) + " s"; $("stats").hidden = false; }
       highlight(k);
+      $("status").innerHTML = `Sta leggendo: <b>${v ? (v.name || "(senza nome)") + " — " + v.lang : "voce predefinita"}</b>`;
     };
     u.onend = () => { i++; sayNext(); };
     u.onerror = (e) => { if (!["interrupted", "canceled"].includes(e.error)) $("status").innerHTML = `<span class="bad">Errore voce:</span> ${e.error}`; };
