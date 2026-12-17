@@ -49,9 +49,10 @@
     <label>Voce <select id="voice"></select></label>
     <label>Velocità <input id="speed" type="range" min="0.75" max="1.5" step="0.05" value="1"> <span id="speedv">1.00×</span></label>
   </div>
-  <details id="tech"><summary>Opzioni tecniche (solo Kokoro)</summary><div class="row">
-    <label>Motore <select id="device"></select></label>
-    <label>Modello <select id="dtype"><option value="q8">q8 (92 MB, consigliato)</option><option value="q4">q4</option><option value="fp16">fp16</option><option value="fp32">fp32 (325 MB)</option></select></label>
+  <details id="tech"><summary>Opzioni tecniche</summary><div class="row">
+    <label>Thread CPU <select id="threads"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option></select></label>
+    <label class="kk">Motore <select id="device"></select></label>
+    <label class="kk">Modello <select id="dtype"><option value="q8">q8 (92 MB, consigliato)</option><option value="q4">q4</option><option value="fp16">fp16</option><option value="fp32">fp32 (325 MB)</option></select></label>
   </div></details>
   <div class="row">
     <button id="play" disabled>▶ Ascolta</button>
@@ -86,7 +87,7 @@ const sel = () => $("voice").value;
 const engine = () => sel().split(":")[0];
 const vid = () => sel().slice(engine().length + 1);
 const itVoices = () => speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith("it"));
-const workerKey = () => engine() === "kokoro" ? `kokoro|${$("device").value}|${$("dtype").value}` : `piper|${vid()}`;
+const workerKey = () => engine() === "kokoro" ? `kokoro|${$("device").value}|${$("dtype").value}` : `piper|${vid()}|${$("threads").value}`;
 
 function fillVoices() {
   const keep = sel() || "piper:paola";
@@ -100,7 +101,8 @@ function fillVoices() {
 }
 
 function onVoiceChange() {
-  $("tech").style.display = engine() === "kokoro" ? "" : "none";
+  $("tech").style.display = engine() === "sys" ? "none" : "";
+  document.querySelectorAll(".kk").forEach((e) => (e.style.display = engine() === "kokoro" ? "" : "none"));
   if (engine() === "sys") {
     $("play").disabled = false; $("prog").style.width = "0";
     $("status").textContent = "Voce del Chromebook: non serve scaricare nulla. Premi ▶ Ascolta.";
@@ -120,7 +122,7 @@ function load() {
     worker.postMessage({ type: "load", device: $("device").value, dtype: $("dtype").value });
   } else {
     worker = new Worker("piper-worker.js");
-    worker.postMessage({ type: "load", voice: vid() });
+    worker.postMessage({ type: "load", voice: vid(), threads: +$("threads").value });
   }
   worker.onmessage = onMsg;
 }
@@ -130,13 +132,14 @@ let sentences = [], next = 0, playAt = 0, started = 0, firstAt = 0, inflight = 0
 function onMsg({ data }) {
   if (data.type === "progress") {
     const p = data.p;
+    if (p.status === "warmup") { $("status").textContent = "Scaldo il motore della voce…"; return; }
     if (p.status === "progress" && p.total) files[p.file] = [p.loaded, p.total];
     const v = Object.values(files); const l = v.reduce((a, b) => a + b[0], 0), t = v.reduce((a, b) => a + b[1], 0);
     if (t) { $("prog").style.width = (100 * l / t).toFixed(1) + "%"; $("status").textContent = `Scarico la voce… ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`; }
   } else if (data.type === "ready") {
     loadMs = data.ms; threads = data.threads || (crossOriginIsolated ? navigator.hardwareConcurrency : 1);
     ready = true; $("prog").style.width = "100%"; $("play").disabled = false;
-    $("status").textContent = `Pronto (caricato in ${(loadMs / 1000).toFixed(1)} s). Premi ▶ Ascolta.`;
+    $("status").textContent = `Pronto (caricato in ${(loadMs / 1000).toFixed(1)} s${data.warmMs ? `, di cui riscaldamento ${(data.warmMs / 1000).toFixed(1)} s` : ""}). Premi ▶ Ascolta.`;
   } else if (data.type === "audio") {
     if (data.run !== run) return;
     inflight--; pending.set(data.id, data); flush(); pump();
@@ -222,7 +225,7 @@ $("play").onclick = () => {
 };
 $("stop").onclick = () => { run++; speechSynthesis.cancel(); ctx?.close(); ctx = null; highlight(-1); $("status").textContent = "Fermato."; $("stop").disabled = true; };
 $("voice").onchange = onVoiceChange;
-$("device").onchange = load; $("dtype").onchange = load;
+$("device").onchange = load; $("dtype").onchange = load; $("threads").onchange = load;
 speechSynthesis.onvoiceschanged = fillVoices;
 fillVoices();
 onVoiceChange();

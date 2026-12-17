@@ -11,9 +11,10 @@ const VOICES = {
 };
 importScripts(ORT + "ort.min.js", PHON + ".js");
 ort.env.wasm.wasmPaths = ORT;
-ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(navigator.hardwareConcurrency || 4, 8) : 1;
+// Default 4: low-end ARM Chromebooks have 4 fast + 4 slow cores, mixing them tends to slow ONNX down.
+ort.env.wasm.numThreads = 1;
 
-let session = null, cfg = null, phonWasm = null, phonData = null;
+let session = null, cfg = null, phonModule = null, phonData = null;
 
 // Download with progress, kept in the Cache API so the second visit is offline and instant.
 async function fetchCached(url, label) {
@@ -44,12 +45,32 @@ async function phonemize(text) {
       try { const j = JSON.parse(line); ids = ids.concat(j.phoneme_ids || []); if (j.phonemes) phonemes += [].concat(j.phonemes).join(""); } catch {}
     },
     printErr: () => {},
-    wasmBinary: phonWasm,
+    // Compiled once at load; each call only instantiates it (the build is CLI-style, one run per instance).
+    instantiateWasm(imports, done) {
+      WebAssembly.instantiate(phonModule, imports).then((inst) => done(inst, phonModule));
+      return {};
+    },
     getPreloadedPackage: () => phonData,
     locateFile: (f) => (f.endsWith(".wasm") ? PHON + ".wasm" : f.endsWith(".data") ? PHON + ".data" : f),
   });
   mod.callMain(["-l", cfg.espeak.voice, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
   return { ids, phonemes };
+}
+
+async function synth(text, speed) {
+  const t0 = performance.now();
+  const { ids, phonemes } = await phonemize(text);
+  const t1 = performance.now();
+  const inf = cfg.inference;
+  const feeds = {
+    input: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]),
+    input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
+    scales: new ort.Tensor("float32", Float32Array.from([inf.noise_scale, inf.length_scale / speed, inf.noise_w]), [3]),
+  };
+  if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor("int64", BigInt64Array.from([0n]), [1]);
+  const out = await session.run(feeds);
+  const pcm = new Float32Array(out.output.data);
+  return { pcm, phonemes, phonMs: t1 - t0, genMs: performance.now() - t1 };
 }
 
 self.onmessage = async ({ data }) => {
@@ -62,25 +83,17 @@ self.onmessage = async ({ data }) => {
         fetchCached(PHON + ".wasm", "pronuncia (wasm)"),
         fetchCached(PHON + ".data", "pronuncia (dati)"),
       ]);
-      cfg = json; phonWasm = w; phonData = d;
+      cfg = json; phonData = d;
+      phonModule = await WebAssembly.compile(w);
+      ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(data.threads || 4, navigator.hardwareConcurrency || 4) : 1;
       session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
-      self.postMessage({ type: "ready", ms: performance.now() - t0, threads: ort.env.wasm.numThreads });
-    } else if (data.type === "gen") {
-      const t0 = performance.now();
-      const { ids, phonemes } = await phonemize(data.text);
       const t1 = performance.now();
-      const inf = cfg.inference;
-      const feeds = {
-        input: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]),
-        input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
-        scales: new ort.Tensor("float32", Float32Array.from([inf.noise_scale, inf.length_scale / data.speed, inf.noise_w]), [3]),
-      };
-      if (cfg.num_speakers > 1) feeds.sid = new ort.Tensor("int64", BigInt64Array.from([0n]), [1]);
-      const out = await session.run(feeds);
-      const pcm = new Float32Array(out.output.data);
-      const t2 = performance.now();
-      self.postMessage({ type: "audio", id: data.id, run: data.run, phonemes, pcm, rate: cfg.audio.sample_rate,
-        phonMs: t1 - t0, genMs: t2 - t1 }, [pcm.buffer]);
+      self.postMessage({ type: "progress", p: { status: "warmup" } });
+      await synth("Pronto.", 1); // warm-up: the first run of a session is always the slowest
+      self.postMessage({ type: "ready", ms: performance.now() - t0, warmMs: performance.now() - t1, threads: ort.env.wasm.numThreads });
+    } else if (data.type === "gen") {
+      const r = await synth(data.text, data.speed);
+      self.postMessage({ type: "audio", id: data.id, run: data.run, rate: cfg.audio.sample_rate, ...r }, [r.pcm.buffer]);
     }
   } catch (e) {
     self.postMessage({ type: "error", message: String((e && e.stack) || e) });
