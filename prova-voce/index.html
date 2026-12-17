@@ -26,6 +26,11 @@
   #stats{margin-top:22px;background:#1c1c1c;border-radius:8px;padding:14px 16px;font-size:14px}
   #stats b{color:#fff}
   .big{font-size:20px}
+  .big2{font-size:18px;color:#ddd;line-height:1.7}
+  #play,#stop{font-size:22px;padding:14px 30px}
+  .row label{font-size:17px}
+  .row select{font-size:17px;padding:8px}
+  #tech,details{margin:12px 0;color:#999}
   .ok{color:#46d369}.meh{color:#f5c518}.bad{color:#ff6b6b}
   details{margin-top:10px;color:#999;font-size:13px}
   table{border-collapse:collapse;width:100%;margin-top:6px}
@@ -35,17 +40,19 @@
 <body>
 <main>
   <h1>Prova voce</h1>
-  <p class="sub">Test usa-e-getta: confronta le voci del Chromebook con Kokoro e misura quanto è veloce questo computer.</p>
+  <p class="sub big2">1. Scrivi o incolla un pezzo dei tuoi appunti qui sotto.<br>2. Scegli una voce e premi <b>▶ Ascolta</b>.<br>3. Prova tutte le voci e dimmi quale ti piace di più.</p>
 
   <textarea id="text">Oggi parliamo dei requisiti essenziali del contratto. Secondo l'articolo 1325 del codice civile, i requisiti sono quattro: l'accordo delle parti, la causa, l'oggetto e la forma. L'accordo si forma quando la proposta incontra l'accettazione. La causa è la funzione economico-sociale del contratto. Se manca uno di questi elementi, il contratto è nullo.</textarea>
 
   <div class="row">
-    <label>Tipo di voce <select id="engine"><option value="sys">Voce del Chromebook (sistema)</option><option value="kokoro">Kokoro (scarica 90 MB)</option></select></label>
     <label>Voce <select id="voice"></select></label>
     <label>Velocità <input id="speed" type="range" min="0.75" max="1.5" step="0.05" value="1"> <span id="speedv">1.00×</span></label>
+  </div>
+  <details id="tech"><summary>Opzioni tecniche</summary><div class="row">
+    <label>Tipo di voce <select id="engine"><option value="sys">Voce del Chromebook (sistema)</option><option value="kokoro">Kokoro (scarica 90 MB)</option></select></label>
     <label class="kk">Motore <select id="device"></select></label>
     <label class="kk">Modello <select id="dtype"><option value="q8">q8 (92 MB, consigliato)</option><option value="q4">q4</option><option value="fp16">fp16</option><option value="fp32">fp32 (325 MB)</option></select></label>
-  </div>
+  </div></details>
   <div class="row">
     <button id="play" disabled>▶ Ascolta</button>
     <button id="stop" class="sec" disabled>■ Stop</button>
@@ -56,12 +63,12 @@
 
   <div id="read"></div>
 
-  <div id="stats" hidden>
+  <details><summary>Dettagli tecnici</summary><div id="stats" hidden>
     <div class="big">Prima frase pronta dopo <b id="ttfa">–</b></div>
     <div class="big">Velocità di generazione: <b id="rtf">–</b> <span id="verdict"></span></div>
     <div>Caricamento modello: <b id="loadt">–</b> · Motore: <b id="eng">–</b> · Thread CPU: <b id="thr">–</b></div>
     <details><summary>Dettagli per frase</summary><table id="tbl"><tr><th>#</th><th>audio</th><th>generazione</th><th>fonemi</th></tr></table></details>
-  </div>
+  </div></details>
 </main>
 
 <script type="module">
