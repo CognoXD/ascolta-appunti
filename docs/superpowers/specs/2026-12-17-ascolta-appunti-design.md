@@ -41,7 +41,7 @@ A university student wants to **listen** to his notes and lecture slides instead
    - A Chinese study text with Italian labels ("UNITÀ 7", "domande:") therefore switches voice by itself.
 7. **Voices he can choose** in a simple settings panel:
    - Italian: **Riccardo (default)**, Paola, Serena.
-   - Chinese: Xiao Ya 小雅 (default, my call) and Chaowen 超文.
+   - Chinese: Xiao Ya 小雅 (default, confirmed) and Chaowen 超文.
    - Each voice downloads once, the first time it is needed (30–60 MB), and then works offline.
 8. **Installable and offline.**
    - He opens a link once in Chrome and clicks "Installa". He gets an "Ascolta" icon in the launcher that opens in its own window.
@@ -196,7 +196,6 @@ Voice engine within A, decided by the voice test:
 
 ## Calls I made (check these)
 
-- Xiao Ya is the default Chinese voice. Chaowen is selectable.
 - The app is published under GPL-3.0, because of eSpeak NG.
 - Tables and formulas are skipped silently or with a short spoken marker (the builder decides which).
 - Sections are inferred from heading formatting when there are no bookmarks.
