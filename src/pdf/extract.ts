@@ -1,10 +1,11 @@
 // PDF.js wrapper: text lines with position, size and weight per page; outline; first-page thumbnail.
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.mjs?url";
 import type { PageLines, TextLine } from "../model/types";
 
 const inBrowser = typeof window !== "undefined";
 if (inBrowser) {
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).href;
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 }
 // Character maps and standard fonts: served from public/vendor in the browser, read from node_modules in tests.
 const assets = inBrowser ? `${import.meta.env.BASE_URL}vendor/pdfjs/` : "node_modules/pdfjs-dist/";
