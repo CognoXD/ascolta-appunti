@@ -1,5 +1,6 @@
 // VoiceManager keeps at most one loaded engine per language and routes sentences to it.
 import type { AudioChunk, Lang, Sentence, Settings, VoiceId } from "../model/types";
+import { speakableItalian } from "../text/normalize";
 import { VOICES, type WorkerIn, type WorkerOut } from "./voices";
 
 export type Progress = (loaded: number, total: number) => void;
@@ -51,11 +52,11 @@ export class VoiceManager {
     return !!slot && slot.ok && slot.voice === this.voiceFor(lang);
   }
 
-  /** Notice sentences ("tabella", "formula") are always spoken by the Italian voice. */
+  /** Notice sentences ("tabella", "formula") are always spoken by the Italian voice. Shown text stays as written. */
   async synth(s: Sentence, speed: number): Promise<AudioChunk> {
     const lang: Lang = s.notice ? "it" : s.lang;
     await this.ensure(lang);
-    return this.slots.get(lang)!.engine.synth(s.text, speed);
+    return this.slots.get(lang)!.engine.synth(lang === "it" ? speakableItalian(s.text) : s.text, speed);
   }
 
   setSettings(next: Settings): void {

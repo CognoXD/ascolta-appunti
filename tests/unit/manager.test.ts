@@ -46,6 +46,14 @@ describe("VoiceManager", () => {
     await m.synth(s("tabella", "zh", true), 1);
     expect(r.log).toEqual(["load riccardo", "synth riccardo tabella"]);
   });
+
+  it("gives the Italian voice headings in lowercase, and leaves Chinese text alone", async () => {
+    const r = recorder();
+    const m = new VoiceManager(DEFAULT_SETTINGS, r.make);
+    await m.synth(s("ANALISI DEL MERCATO", "it"), 1);
+    await m.synth(s("新的 HSK 考试", "zh"), 1);
+    expect(r.log).toEqual(["load riccardo", "synth riccardo analisi del mercato", "load xiaoya", "synth xiaoya 新的 HSK 考试"]);
+  });
   it("swaps the Italian engine when the setting changes", async () => {
     const r = recorder();
     const m = new VoiceManager(DEFAULT_SETTINGS, r.make);
