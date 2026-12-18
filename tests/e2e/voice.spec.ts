@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { openApp } from "./helpers";
 
 test.describe("@slow real voice", () => {
   test("Riccardo speaks an Italian sentence", async ({ page }) => {
-    await page.goto("./?test-hooks");
+    await openApp(page, "./?test-hooks");
     const seconds = await page.evaluate(async () => {
       const { voice } = (window as any).__ascolta;
       const chunk = await voice.synth({ index: 0, blockId: 0, page: 1, text: "Ciao a tutti.", lang: "it", notice: false }, 1);
@@ -12,7 +13,7 @@ test.describe("@slow real voice", () => {
   });
 
   test("Xiao Ya speaks a Chinese sentence", async ({ page }) => {
-    await page.goto("./?test-hooks");
+    await openApp(page, "./?test-hooks");
     const seconds = await page.evaluate(async () => {
       const { voice } = (window as any).__ascolta;
       const chunk = await voice.synth({ index: 0, blockId: 0, page: 1, text: "新的一年快到了。", lang: "zh", notice: false }, 1);
@@ -23,7 +24,7 @@ test.describe("@slow real voice", () => {
 
   test("an interrupted model download fails cleanly and caches nothing", async ({ page }) => {
     await page.route(/paola-medium\.onnx$/, (route) => route.abort());
-    await page.goto("./?test-hooks");
+    await openApp(page, "./?test-hooks");
     const result = await page.evaluate(async () => {
       const { voice } = (window as any).__ascolta;
       voice.setSettings({ voiceIt: "paola", voiceZh: "xiaoya", speed: 1, threads: 4 });
