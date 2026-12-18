@@ -4,6 +4,7 @@ import * as ort from "onnxruntime-web";
 import type { VoiceId } from "../model/types";
 import { fetchCached } from "./cache";
 import { RUNTIME_DIRS } from "./runtime";
+import { keepKnownIds } from "./phonemeIds";
 import { pinyinToIds } from "./pinyin";
 import { PIPER_BASE, VOICES, type WorkerIn, type WorkerOut } from "./voices";
 
@@ -36,7 +37,7 @@ async function espeakIds(text: string): Promise<number[]> {
   const mod = await createPhonemizer!({
     print: (line: string) => {
       try {
-        ids = ids.concat(JSON.parse(line).phoneme_ids ?? []);
+        ids = ids.concat(keepKnownIds(JSON.parse(line).phoneme_ids ?? [], cfg.phoneme_id_map));
       } catch {
         /* not a JSON line */
       }
