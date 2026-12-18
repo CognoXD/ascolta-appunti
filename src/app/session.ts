@@ -7,6 +7,7 @@ import { WebAudioSink } from "../player/sink";
 import { getItem, updateItem } from "../store/db";
 import { resolveSelection } from "../text/document";
 import { MSG_BROKEN, MSG_DENIED, MSG_MISSING, openedData, pdfDocument, textDocument } from "./addItem";
+import { prepareVoice } from "../ui/firstRun";
 import { state } from "./state";
 
 export interface SessionListener {
@@ -103,7 +104,7 @@ export function prefetch(session: Session): void {
   if (!session.playlist.length) return;
   const langs = new Set<Lang>(session.playlist.map((i) => session.doc.sentences[i].lang));
   const queue = session.queue;
-  void Promise.all([...langs].map((l) => state.voice.ensure(l)))
+  void Promise.all([...langs].map((l) => prepareVoice(l)))
     .then(() => {
       if (queue === session.queue) queue?.prefetch(session.startIndex, state.settings.speed);
     })

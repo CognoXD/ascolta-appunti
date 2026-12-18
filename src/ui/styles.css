@@ -111,3 +111,9 @@ details summary { cursor: pointer; color: #ccc; margin-top: 8px; }
 .progress { flex: 1; height: 4px; background: #444; border-radius: 2px; overflow: hidden; }
 .progress-fill { height: 100%; width: 0; background: var(--red); }
 .player-bar select { background: var(--card); color: var(--text); border: 1px solid #444; border-radius: 4px; padding: 6px; font: inherit; }
+
+/* Voice download panel (non-blocking) */
+.voice-panel { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10; width: min(460px, 92vw);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; box-shadow: 0 8px 30px #000a; font-size: 15px; }
+.voice-panel progress { width: 100%; height: 8px; margin: 10px 0 4px; accent-color: var(--red); }
+.voice-panel-buttons { display: flex; gap: 8px; margin-top: 10px; }

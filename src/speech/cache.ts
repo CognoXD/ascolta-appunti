@@ -28,3 +28,10 @@ export async function fetchCached(url: string, onProgress?: (loaded: number, tot
   if (cache) await cache.put(url, new Response(buf)).catch(() => {});
   return buf.buffer;
 }
+
+/** True if a Piper voice's model is already downloaded (Kokoro manages its own cache: false). */
+export async function isVoiceCached(modelUrl: string | null): Promise<boolean> {
+  if (!modelUrl || typeof caches === "undefined") return false;
+  const cache = await caches.open(VOICE_CACHE).catch(() => null);
+  return !!(cache && (await cache.match(modelUrl)));
+}

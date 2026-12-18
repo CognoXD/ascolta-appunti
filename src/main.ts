@@ -4,7 +4,9 @@
 //   #/play/<id>   read-along player (screen B)
 import "./ui/styles.css";
 import { initState, state } from "./app/state";
+import { requestPersistentStorage } from "./files/access";
 import { setupServiceWorker } from "./pwa";
+import { prepareVoice } from "./ui/firstRun";
 import { getSession, SessionError } from "./app/session";
 import { showMessage } from "./ui/dialog";
 import { h } from "./ui/dom";
@@ -43,6 +45,9 @@ async function start(): Promise<void> {
   await initState();
   window.addEventListener("hashchange", () => void route());
   await route();
+  void requestPersistentStorage();
+  // Load the Italian voice while he looks at the library (the first time this downloads it).
+  if (self.crossOriginIsolated || import.meta.env.DEV) void prepareVoice("it").catch(() => {});
 }
 
 // Hooks for end-to-end tests only.
