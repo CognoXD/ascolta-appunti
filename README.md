@@ -81,6 +81,6 @@ See [`docs/superpowers/specs/2026-12-17-ascolta-appunti-design.md`](docs/superpo
 - [Kokoro-82M](https://github.com/hexgrad/kokoro) (Apache-2.0) via [kokoro-js](https://www.npmjs.com/package/kokoro-js).
 - [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL-3.0), via [`@diffusionstudio/piper-wasm`](https://www.npmjs.com/package/@diffusionstudio/piper-wasm) and [`espeak-ng`](https://www.npmjs.com/package/espeak-ng).
 - [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), [pinyin-pro](https://github.com/zh-lx/pinyin-pro) (MIT), [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) (MIT).
+- [PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0), [idb](https://github.com/jakearchibald/idb) (ISC).
 
 Because eSpeak NG is GPL-3.0, this project is published under GPL-3.0 (see `LICENSE`).
-- [PDF.js](https://github.com/mozilla/pdf.js) (Apache-2.0), [idb](https://github.com/jakearchibald/idb) (ISC).
