@@ -1,20 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { openApp } from "./helpers";
-
-const PDF = [...readFileSync("tests/fixtures/appunti.pdf")];
-
-/** Writes appunti.pdf into the origin private file system and adds it like the file picker would. */
-async function addFixturePdf(page: Page) {
-  await page.evaluate(async (bytes) => {
-    const dir = await navigator.storage.getDirectory();
-    const fh = await dir.getFileHandle("appunti.pdf", { create: true });
-    const w = await fh.createWritable();
-    await w.write(new Uint8Array(bytes));
-    await w.close();
-    await (window as any).__ascolta.openHandle(fh);
-  }, PDF);
-}
+import { addFixturePdf, openApp } from "./helpers";
 
 const allFiles = (page: Page) => page.getByRole("region", { name: "Tutti i file" });
 

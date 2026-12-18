@@ -48,6 +48,14 @@ export async function putSettings(s: Settings): Promise<void> {
   await (await db()).put("settings", s, "settings");
 }
 
+/** Changes some fields of a stored item in one transaction (no read-then-write race). */
+export async function updateItem(id: string, patch: Partial<LibraryItem>): Promise<void> {
+  const tx = (await db()).transaction("items", "readwrite");
+  const item = await tx.store.get(id);
+  if (item) await tx.store.put({ ...item, ...patch });
+  await tx.done;
+}
+
 /** Remembers where listening stopped; also marks the item as the most recently opened. */
 export async function savePosition(id: string, pos: Position): Promise<void> {
   const d = await db();
