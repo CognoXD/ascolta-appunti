@@ -28,7 +28,16 @@ test.describe("player", () => {
     await expect(continuing.getByRole("button", { name: "appunti", exact: true })).toBeVisible();
     await expect(continuing.locator(".bar")).toBeVisible();
 
+    // "Continua ad ascoltare" resumes straight into the player (spec §5).
     await continuing.getByRole("button", { name: "appunti", exact: true }).click();
+    await expect(page.locator("[data-s].now")).toHaveCount(1);
+    await expect(page.getByText("Cosa vuoi ascoltare?")).toHaveCount(0);
+    await expect.poll(() => nowIndex(page)).toBeGreaterThanOrEqual(saved);
+
+    // "Tutti i file" goes to screen A, which offers to resume.
+    await page.getByRole("button", { name: "← Indietro" }).click();
+    await page.getByRole("button", { name: "← Libreria" }).click();
+    await page.getByRole("region", { name: "Tutti i file" }).getByRole("button", { name: "appunti", exact: true }).click();
     await page.getByRole("button", { name: /▶ Riprendi da pag\./ }).click();
     await expect.poll(() => nowIndex(page)).toBeGreaterThanOrEqual(saved);
   });

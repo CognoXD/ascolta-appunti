@@ -57,4 +57,31 @@ test.describe("picker", () => {
     await expect(page.getByRole("button", { name: "Tutto", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sezioni" })).toHaveCount(0);
   });
+
+  test("going back while a file is still opening stays on the library", async ({ page }) => {
+    await openApp(page, "./?test-hooks&fake-voice");
+    await addFixturePdf(page);
+    await page.getByRole("button", { name: "appunti", exact: true }).click();
+    await expect(page.getByText("Cosa vuoi ascoltare?")).toBeVisible();
+    const itemHash = await page.evaluate(() => location.hash);
+    await page.evaluate(() => (location.hash = "#/"));
+    // From the next load on, reading a file takes 1.5 s (a big PDF on the Chromebook).
+    await page.addInitScript(() => {
+      const getFile = FileSystemFileHandle.prototype.getFile;
+      FileSystemFileHandle.prototype.getFile = async function () {
+        await new Promise((r) => setTimeout(r, 1500));
+        return getFile.call(this);
+      };
+    });
+    await page.reload();
+    await expect(page.getByText("ASCOLTA")).toBeVisible();
+    await page.evaluate((h) => {
+      location.hash = h;
+      setTimeout(() => (location.hash = "#/"), 100);
+    }, itemHash);
+    await page.waitForTimeout(2500);
+    await expect(page.getByText("Cosa vuoi ascoltare?")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "+ Aggiungi PDF" })).toBeVisible();
+  });
 });
+

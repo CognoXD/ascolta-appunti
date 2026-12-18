@@ -6,7 +6,7 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 
 // The string is replaced at build time (vite.config.ts) with dist/precache.json: { hash, files }.
 // JSON.parse keeps the minifier from folding the placeholder away.
-const PRECACHE = JSON.parse("__PRECACHE_MANIFEST__") as { hash: string; files: string[] };
+const PRECACHE = JSON.parse("__PRECACHE_MANIFEST__") as { hash: string; files: string[]; lazy: string[] };
 const APP_CACHE = `ascolta-app-${PRECACHE.hash}`;
 const VOICE_CACHE = "ascolta-voices-v1"; // shared with src/speech/cache.ts
 const SCOPE = new URL(sw.registration.scope);
@@ -32,6 +32,13 @@ sw.addEventListener("activate", (event) => {
     (async () => {
       for (const name of await caches.keys()) {
         if (name.startsWith("ascolta-app-") && name !== APP_CACHE) await caches.delete(name);
+      }
+      // Runtime files of older versions (their folders carry the version): drop them, keep the voices.
+      const current = new Set(PRECACHE.lazy.map((f) => new URL(f, SCOPE).href));
+      const voices = await caches.open(VOICE_CACHE);
+      for (const request of await voices.keys()) {
+        const url = new URL(request.url);
+        if (url.origin === SCOPE.origin && isLazy(url) && !current.has(url.href)) await voices.delete(request);
       }
       await sw.clients.claim();
     })(),

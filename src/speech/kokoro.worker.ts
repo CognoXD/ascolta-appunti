@@ -2,10 +2,11 @@
 // generate(), so Italian phonemes come from eSpeak NG and go through generate_from_ids().
 import { KokoroTTS } from "kokoro-js";
 import type { VoiceId } from "../model/types";
+import { RUNTIME_DIRS } from "./runtime";
 import { KOKORO_MODEL, VOICES, type WorkerIn, type WorkerOut } from "./voices";
 
 const BASE = import.meta.env.BASE_URL;
-const ESPEAK = `${BASE}vendor/espeak/espeak-ng`;
+const ESPEAK = `${BASE}${RUNTIME_DIRS.espeak}espeak-ng`;
 // Same substitutions Kokoro's Python pipeline (misaki EspeakG2P) applies to eSpeak output.
 const E2M: [string, string][] = [["t^ʃ", "ʧ"], ["d^ʒ", "ʤ"], ["t^s", "ʦ"], ["d^z", "ʣ"], ["a^ɪ", "I"], ["a^ʊ", "W"], ["e^ɪ", "A"], ["o^ʊ", "O"], ["ə^ʊ", "Q"], ["s^s", "S"], ["ɔ^ɪ", "Y"]];
 

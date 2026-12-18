@@ -31,6 +31,8 @@ export interface Session {
 }
 
 export const sink = new WebAudioSink();
+/** Items opened from "Continua ad ascoltare": screen B starts at the saved sentence at once. */
+export const resumeRequests = new Set<string>();
 const idle: SessionListener = { onSentence() {}, onWaiting() {}, onEnd() {}, onError() {} };
 let current: Session | null = null;
 

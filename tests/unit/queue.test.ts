@@ -131,4 +131,32 @@ describe("PlaybackQueue", () => {
     expect(t.events.errors).toHaveLength(1);
     expect(t.played).toHaveLength(0);
   });
+
+  it("does not retry a failed prefetch or touch the audio", async () => {
+    const t = setup();
+    let sinkStops = 0;
+    const realStop = (t.queue as unknown as { o: { sink: AudioSink } }).o.sink.stop;
+    (t.queue as unknown as { o: { sink: AudioSink } }).o.sink.stop = () => (sinkStops++, realStop());
+    t.queue.prefetch(0, 1);
+    await tick();
+    t.calls[0].reject(new Error("rete assente"));
+    for (let i = 0; i < 5; i++) await tick();
+    expect(t.calls).toHaveLength(1);
+    expect(t.events.errors).toHaveLength(0);
+    expect(sinkStops).toBe(0);
+  });
+
+  it("clears the waiting state when a seek lands on a sentence that is ready", async () => {
+    const t = setup();
+    t.queue.play(0, 1);
+    await t.resolveAll(); // 0..3 ready, 0 playing
+    t.queue.seek(8); // not ready: waiting
+    await tick();
+    expect(t.events.waiting.at(-1)).toBe(true);
+    t.queue.seek(1); // ready
+    await tick();
+    expect(t.events.waiting.at(-1)).toBe(false);
+    expect(t.events.sentences.at(-1)).toBe(1);
+  });
 });
+

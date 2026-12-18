@@ -61,3 +61,23 @@ describe("textToBlocks", () => {
     ]);
   });
 });
+
+describe("long sentences", () => {
+  const clause = "la produzione industriale crebbe in modo costante nei paesi europei";
+  it("splits an Italian sentence longer than 220 characters at clause boundaries", () => {
+    const long = Array.from({ length: 6 }, () => clause).join(", ") + ".";
+    const doc = buildDocModel([{ id: 0, page: 1, kind: "paragraph", text: long }], 1);
+    expect(doc.sentences.length).toBeGreaterThan(1);
+    expect(doc.sentences.every((s) => s.text.length <= 220)).toBe(true);
+    expect(doc.sentences.map((s) => s.text).join(" ")).toBe(long);
+  });
+  it("splits a long Chinese sentence at Chinese commas", () => {
+    const part = "我们带您去三亚的热带公园看看喜欢文化的人我们也安排了参加海南岛的特色节日活动";
+    const long = Array.from({ length: 4 }, () => part).join("，") + "。";
+    const doc = buildDocModel([{ id: 0, page: 1, kind: "paragraph", text: long }], 1);
+    expect(doc.sentences.length).toBeGreaterThan(1);
+    expect(doc.sentences.every((s) => s.text.length <= 80 && s.lang === "zh")).toBe(true);
+    expect(doc.sentences.map((s) => s.text).join("")).toBe(long);
+  });
+});
+

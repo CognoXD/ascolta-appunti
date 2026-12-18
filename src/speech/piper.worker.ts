@@ -3,11 +3,12 @@
 import * as ort from "onnxruntime-web";
 import type { VoiceId } from "../model/types";
 import { fetchCached } from "./cache";
+import { RUNTIME_DIRS } from "./runtime";
 import { pinyinToIds } from "./pinyin";
 import { PIPER_BASE, VOICES, type WorkerIn, type WorkerOut } from "./voices";
 
 const BASE = import.meta.env.BASE_URL;
-const PHON = `${BASE}vendor/piper/piper_phonemize`;
+const PHON = `${BASE}${RUNTIME_DIRS.piper}piper_phonemize`;
 
 interface PiperConfig {
   phoneme_type?: string;
@@ -81,7 +82,7 @@ async function load(voice: VoiceId, threads: number) {
     phonModule = await WebAssembly.compile(wasm!);
     phonData = data;
   }
-  ort.env.wasm.wasmPaths = `${BASE}vendor/ort/`;
+  ort.env.wasm.wasmPaths = `${BASE}${RUNTIME_DIRS.ort}`;
   ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(threads, navigator.hardwareConcurrency || threads)) : 1;
   session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
   await synth(pinyin ? "好的。" : "Pronto.", 1); // warm-up: a session's first run is the slowest

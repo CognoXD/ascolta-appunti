@@ -16,7 +16,7 @@ test.describe("@slow offline", () => {
   test("Piper runs multi-threaded once isolated", async ({ page, context }) => {
     const wasm: string[] = [];
     context.on("request", (r) => {
-      if (r.url().includes("/vendor/ort/")) wasm.push(r.url().split("/").pop()!);
+      if (/\/vendor\/ort-[^/]+\//.test(r.url())) wasm.push(r.url().split("/").pop()!);
     });
     await openApp(page, "./?test-hooks");
     const seconds = await page.evaluate(async () => {

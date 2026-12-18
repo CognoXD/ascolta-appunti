@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { runtimeDirs } from "./scripts/runtime-dirs.mjs";
 
 // Cross-origin isolation lets onnxruntime-web use several threads. Only the dev server sends
 // these headers: `vite preview` mirrors GitHub Pages (no custom headers), where the service
@@ -13,8 +14,9 @@ const isolation = {
 };
 
 // Not precached: the voice-test spike, and the large runtimes the service worker caches on
-// first use (vendor/ort, vendor/piper, vendor/espeak, any .wasm). PDF.js assets are small and precached.
-const NOT_PRECACHED = /^(prova-voce\/|vendor\/(ort|piper|espeak)\/|sw\.js$|precache\.json$)|\.wasm$/;
+// first use (vendor/ort-*, vendor/piper-*, vendor/espeak-*, any .wasm). PDF.js assets are small and precached.
+const LAZY = /^vendor\/(ort|piper|espeak)-[^/]+\/|\.wasm$/;
+const NOT_PRECACHED = /^(prova-voce\/|sw\.js$|precache\.json$)/;
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -35,13 +37,16 @@ function precache(): Plugin {
     closeBundle() {
       const swPath = join(outDir, "sw.js");
       if (!existsSync(swPath)) return;
-      const files = walk(outDir)
+      const all = walk(outDir)
         .map((p) => relative(outDir, p).split("\\").join("/"))
         .filter((f) => !NOT_PRECACHED.test(f))
         .sort();
+      const files = all.filter((f) => !LAZY.test(f));
+      const lazy = all.filter((f) => LAZY.test(f)); // the SW drops cached runtime files not in this list
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
-      const manifest = { hash: hash.digest("hex").slice(0, 12), files };
+      for (const f of lazy) hash.update(f);
+      const manifest = { hash: hash.digest("hex").slice(0, 12), files, lazy };
       writeFileSync(join(outDir, "precache.json"), JSON.stringify(manifest, null, 1));
       const sw = readFileSync(swPath, "utf8");
       const placeholder = /(["'`])__PRECACHE_MANIFEST__\1/;
@@ -54,6 +59,7 @@ function precache(): Plugin {
 export default defineConfig({
   base: "/ascolta-appunti/",
   worker: { format: "es" },
+  define: { __RUNTIME_DIRS__: JSON.stringify(runtimeDirs()) },
   server: { headers: isolation },
   preview: { headers: {} }, // `preview` would otherwise inherit server.headers
   build: {

@@ -37,6 +37,7 @@ export class PlaybackQueue {
   private run = 0; // bumped by play/seek/stop: older play loops notice and quit
   private stopped = true;
   private playing = false; // the sentence at `pos` is sounding (never regenerate it)
+  private waitingShown = false; // onWaiting(true) was sent and not yet cleared
 
   constructor(private o: QueueOptions) {
     this.lookAhead = o.lookAhead ?? 3;
@@ -78,7 +79,21 @@ export class PlaybackQueue {
     this.run++;
     this.playing = false;
     this.stopped = true;
+    this.prefetchTarget = null;
+    this.clearWaiting();
     this.o.sink.stop();
+  }
+
+  private setWaiting(): void {
+    if (this.waitingShown) return;
+    this.waitingShown = true;
+    this.o.onWaiting(true);
+  }
+
+  private clearWaiting(): void {
+    if (!this.waitingShown) return;
+    this.waitingShown = false;
+    this.o.onWaiting(false);
   }
 
   /** Playlist position of the first entry at or after sentence `index` (length if none). */
@@ -104,14 +119,14 @@ export class PlaybackQueue {
       this.pump();
       let item = this.ready.get(index);
       if (!item || item.speed !== this.speed) {
-        this.o.onWaiting(true);
+        this.setWaiting();
         while (run === this.run && (!item || item.speed !== this.speed)) {
           await new Promise<void>((resolve) => this.waiters.set(index, [...(this.waiters.get(index) ?? []), resolve]));
           item = this.ready.get(index);
         }
         if (run !== this.run) return;
-        this.o.onWaiting(false);
       }
+      this.clearWaiting(); // also after a seek away from a sentence that was still being generated
       this.o.onSentence(index);
       this.playing = true;
       await this.o.sink.play(item!.chunk);
@@ -144,6 +159,11 @@ export class PlaybackQueue {
         if (speed === this.speed) this.ready.set(index, { speed, chunk });
       })
       .catch((err: unknown) => {
+        // A failed prefetch is dropped quietly: playback will try again and report it then.
+        if (this.stopped) {
+          if (this.prefetchTarget === index) this.prefetchTarget = null;
+          return;
+        }
         // A failure only matters if that sentence is still wanted (not after a seek away).
         if (this.wanted().includes(index) && speed === this.speed) {
           this.stop();

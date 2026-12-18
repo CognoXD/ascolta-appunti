@@ -1,5 +1,6 @@
 // Library home screen: rows of covers, "+ Aggiungi PDF", "✎ Incolla testo" and the settings gear.
 import { addPdf, openedData, relinkPdf } from "../app/addItem";
+import { resumeRequests, sink } from "../app/session";
 import { canPickFiles, checkAccess, pickPdf, readHandle, requestAccess } from "../files/access";
 import type { LibraryItem } from "../model/types";
 import { deleteItem, listItems } from "../store/db";
@@ -42,8 +43,12 @@ async function confirmRemove(item: LibraryItem): Promise<void> {
   }
 }
 
-/** Opens an item: makes sure its file can be read, then goes to "Cosa vuoi ascoltare?". */
-export async function openItem(item: LibraryItem): Promise<void> {
+/**
+ * Opens an item: makes sure its file can be read, then goes to "Cosa vuoi ascoltare?", or with
+ * `resume` (a "Continua ad ascoltare" cover) straight into the player at the saved sentence.
+ */
+export async function openItem(item: LibraryItem, resume = false): Promise<void> {
+  if (resume) sink.unlock(); // inside the click, so Chrome lets the audio start
   if (item.kind === "pdf" && item.handle) {
     if ((await checkAccess(item.handle).catch(() => "prompt")) !== "granted") {
       const choice = await showDialog({
@@ -58,7 +63,8 @@ export async function openItem(item: LibraryItem): Promise<void> {
     if (!read.ok) return void showMessage("Permesso negato", "Chrome non ha dato il permesso di leggere il file.");
     openedData.set(item.id, read.data);
   }
-  location.hash = `#/item/${item.id}`;
+  if (resume) resumeRequests.add(item.id);
+  location.hash = resume ? `#/play/${item.id}` : `#/item/${item.id}`;
 }
 
 async function fileMissing(item: LibraryItem): Promise<void> {
@@ -79,7 +85,7 @@ async function fileMissing(item: LibraryItem): Promise<void> {
   }
 }
 
-function cover(item: LibraryItem): HTMLElement {
+function cover(item: LibraryItem, resume: boolean): HTMLElement {
   const progress = item.position && item.sentenceCount ? Math.min(1, item.position.sentence / item.sentenceCount) : 0;
   let inner: Node;
   if (item.kind === "text") {
@@ -93,7 +99,7 @@ function cover(item: LibraryItem): HTMLElement {
   }
   const subtitle = item.kind === "text" ? "Testo incollato" : item.pageCount === 1 ? "1 pagina" : `${item.pageCount} pagine`;
   return h("div", { class: "tile" },
-    h("button", { class: `cover${item.kind === "text" ? " txt" : ""}`, "aria-label": item.title, onclick: () => openItem(item) },
+    h("button", { class: `cover${item.kind === "text" ? " txt" : ""}`, "aria-label": item.title, onclick: () => openItem(item, resume) },
       inner, progress > 0 ? h("div", { class: "bar", style: { width: `${progress * 100}%` } }) : null),
     h("button", { class: "remove", "aria-label": `Rimuovi ${item.title}`, title: "Rimuovi", onclick: () => confirmRemove(item) }, "✕"),
     h("div", { class: "t", title: item.title }, item.title),
@@ -101,17 +107,21 @@ function cover(item: LibraryItem): HTMLElement {
   );
 }
 
-function row(title: string, items: LibraryItem[]): HTMLElement {
+function row(title: string, items: LibraryItem[], resume = false): HTMLElement {
   const id = `row-${title.replace(/\W+/g, "-")}`;
   return h("section", { "aria-labelledby": id },
     h("h2", { class: "row-title", id }, title),
-    h("div", { class: "row" }, ...items.map(cover)),
+    h("div", { class: "row" }, ...items.map((i) => cover(i, resume))),
   );
 }
 
-export async function renderLibrary(root: HTMLElement): Promise<void> {
+export async function renderLibrary(
+  root: HTMLElement,
+  stillWanted: () => boolean = () => !/^#\/(item|play)\//.test(location.hash),
+): Promise<void> {
   mounted = root;
   const items = await listItems();
+  if (!stillWanted()) return; // another screen was opened meanwhile
   coverUrls.forEach((u) => URL.revokeObjectURL(u));
   coverUrls = [];
   const started = items.filter((i) => i.position && i.position.sentence > 0);
@@ -126,7 +136,7 @@ export async function renderLibrary(root: HTMLElement): Promise<void> {
   root.replaceChildren(
     header,
     items.length
-      ? h("main", {}, started.length ? row("Continua ad ascoltare", started) : null, row("Tutti i file", items))
+      ? h("main", {}, started.length ? row("Continua ad ascoltare", started, true) : null, row("Tutti i file", items))
       : h("p", { class: "empty" }, "La libreria è vuota.", h("br"), "Premi «+ Aggiungi PDF» per scegliere un file dal computer, oppure «✎ Incolla testo»."),
   );
 }

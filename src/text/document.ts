@@ -6,9 +6,29 @@ import { joinLines } from "./structure";
 
 const HAS_LETTER = /\p{L}/u;
 
+// About 15 s of speech: longer sentences are split at clause boundaries, so the first audio
+// comes sooner on a slow device and the highlight moves more often.
+const MAX_CHARS: Record<Lang, number> = { it: 220, zh: 70 };
+const CLAUSE_END: Record<Lang, RegExp> = { it: /[,;:)](?=\s)|\s[–—-](?=\s)/g, zh: /[，；：、]/g };
+
+function splitLong(text: string, lang: Lang): string[] {
+  const max = MAX_CHARS[lang];
+  if (text.length <= max) return [text];
+  let cut = -1;
+  for (const m of text.matchAll(CLAUSE_END[lang])) {
+    const end = m.index + m[0].length;
+    if (end > max) break;
+    if (end >= max * 0.3) cut = end;
+  }
+  if (cut < 0 && lang === "it") cut = text.lastIndexOf(" ", max); // no clause break: split between words
+  if (cut <= 0) return [text];
+  const head = text.slice(0, cut).trim();
+  return [head, ...splitLong(text.slice(cut).trim(), lang)];
+}
+
 function sentencesOf(text: string, lang: Lang): string[] {
   const seg = new Intl.Segmenter(lang === "zh" ? "zh" : "it", { granularity: "sentence" });
-  return [...seg.segment(text)].map((s) => s.segment.trim()).filter(Boolean);
+  return [...seg.segment(text)].map((s) => s.segment.trim()).filter(Boolean).flatMap((s) => splitLong(s, lang));
 }
 
 export function buildDocModel(blocks: Block[], pageCount: number, outline: { title: string; page: number }[] = []): DocModel {
