@@ -12,22 +12,31 @@ export function detectLang(text: string): Lang {
   return han / visible.length > 0.25 ? "zh" : "it";
 }
 
-// A Latin label ending in a colon right before Chinese text ("domande: 根据…").
-const LABEL_BEFORE_HAN = /^([^\u3400-\u9fff]*?[:：])\s*(?=[\u3400-\u9fff])/;
+// Inside text that contains Han characters, a run of Latin words (with the numbers and a final
+// colon that belong to it: "UNITÀ 8", "domande:", "iPhone") is read by the Italian voice, since
+// the Chinese phonemizer drops Latin letters.
+const LATIN_RUN = /[A-Za-zÀ-ÿ]{2,}(?:[^\u3400-\u9fff\u3000-\u303f\uff00-\uffef“”]*[A-Za-zÀ-ÿ0-9])?[.!?:]?/g;
+const EDGE_PUNCT = /^[\s\-–—,，:：]+/;
+
+function splitMixed(segment: string): string[] {
+  if (!HAN_ONE.test(segment)) return [segment];
+  const out: string[] = [];
+  let last = 0;
+  for (const m of segment.matchAll(LATIN_RUN)) {
+    out.push(segment.slice(last, m.index), m[0]);
+    last = m.index + m[0].length;
+  }
+  out.push(segment.slice(last));
+  return out.map((p) => p.replace(EDGE_PUNCT, "").trim()).filter((p) => /[\p{L}\p{N}]/u.test(p));
+}
 
 /** Splits a paragraph into consecutive runs of one language, at sentence boundaries. */
 export function splitByLang(text: string): { text: string; lang: Lang }[] {
   const pieces: string[] = [];
   const segmenter = new Intl.Segmenter("it", { granularity: "sentence" });
   for (const { segment } of segmenter.segment(text)) {
-    let s = segment.trim();
-    if (!s) continue;
-    const m = LABEL_BEFORE_HAN.exec(s);
-    if (m && m[1].trim()) {
-      pieces.push(m[1].trim());
-      s = s.slice(m[0].length).trim();
-    }
-    if (s) pieces.push(s);
+    const s = segment.trim();
+    if (s) pieces.push(...splitMixed(s));
   }
   const runs: { text: string; lang: Lang }[] = [];
   for (const p of pieces) {

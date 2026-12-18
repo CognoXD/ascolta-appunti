@@ -25,4 +25,8 @@ writeFileSync(join(out, "piper/piper_phonemize.mjs"), piperJs + "\nexport defaul
 // eSpeak NG (already an ES module) for Kokoro's Italian phonemes.
 copyAll(join(nm, "espeak-ng/dist"), join(out, "espeak"), (f) => /^espeak-ng\.(js|wasm)$/.test(f));
 
+// PDF.js character maps (CJK PDFs need them to map glyphs to text) and the 14 standard fonts.
+copyAll(join(nm, "pdfjs-dist/cmaps"), join(out, "pdfjs/cmaps"), () => true);
+copyAll(join(nm, "pdfjs-dist/standard_fonts"), join(out, "pdfjs/standard_fonts"), () => true);
+
 console.log("vendor: runtimes copied to", out);

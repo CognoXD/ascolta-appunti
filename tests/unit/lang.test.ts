@@ -23,4 +23,24 @@ describe("splitByLang", () => {
   it("keeps consecutive same-language sentences together", () => {
     expect(splitByLang("Prima frase. Seconda frase.")).toEqual([{ text: "Prima frase. Seconda frase.", lang: "it" }]);
   });
+  it("splits a Latin heading prefix off Chinese text", () => {
+    expect(splitByLang("UNITÀ 8 - 智能手机")).toEqual([
+      { text: "UNITÀ 8", lang: "it" },
+      { text: "智能手机", lang: "zh" },
+    ]);
+  });
+  it("reads Latin words inside Chinese with the Italian voice instead of dropping them", () => {
+    expect(splitByLang("我喜欢iPhone手机。")).toEqual([
+      { text: "我喜欢", lang: "zh" },
+      { text: "iPhone", lang: "it" },
+      { text: "手机。", lang: "zh" },
+    ]);
+  });
+  it("reads a Han character quoted in Italian with the Chinese voice", () => {
+    expect(splitByLang("Il carattere 好 significa buono.")).toEqual([
+      { text: "Il carattere", lang: "it" },
+      { text: "好", lang: "zh" },
+      { text: "significa buono.", lang: "it" },
+    ]);
+  });
 });

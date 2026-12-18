@@ -10,7 +10,8 @@
     "build": "node scripts/vendor.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "dump-doc": "tsx scripts/dump-doc.ts"
   },
   "dependencies": {
     "@diffusionstudio/piper-wasm": "1.0.0",
@@ -26,6 +27,7 @@
     "@types/node": "^26.6.12",
     "fake-indexeddb": "6.2.9",
     "pdf-lib": "1.17.1",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"

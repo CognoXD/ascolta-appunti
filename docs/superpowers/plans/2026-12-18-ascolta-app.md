@@ -298,6 +298,14 @@ export interface AudioChunk { pcm: Float32Array; sampleRate: number; }
     - the Chinese file has `zh` sentences and `UNITÀ 7` as `it`;
     - the marketing file has no bullet glyphs.
   - Adjust thresholds only if needed, and record any change in this plan.
+  - Changes made during execution, after checking the three real PDFs:
+    - Headings: an isolated short line counts as a heading. The line is set apart above and below, has at most 80 characters, starts with an uppercase letter, a digit, "(" or Han, and does not end in `.:;,!?…` or CJK punctuation. This is needed because the history file's headings have body size and are not bold.
+    - A change of font size of more than 15 % between two lines breaks the paragraph. Without it, "UNITÀ 7" at 11 pt would merge into the 16 pt Chinese title.
+    - The paragraph gap is now 1.3 × line spacing, down from 1.5 ×. Line spacing is now the lower median. Real heading gaps were about 1.49 × the spacing.
+    - An inline ⁃ right after a colon becomes a space, not "; ".
+    - `splitByLang` splits Latin word runs out of text that contains Han, and splits Han characters out of Italian text. This is needed because the Chinese phonemizer drops Latin letters.
+    - PDF.js runs with `fontExtraProperties: true`, so that bold can be detected from the font name. The PDF.js cmaps (needed for CJK) and standard fonts are vendored to `public/vendor/pdfjs/`.
+    - `dump-doc` runs through `tsx` (`pnpm dump-doc <file>`). `node --experimental-strip-types` cannot resolve the extensionless imports.
 - [ ] **Step 7: Commit**, without `tests/private/`.
 
 ### Task 6: Storage and file access
