@@ -1,0 +1,8 @@
+# Install scripts the app does not need: native add-ons pulled in by kokoro-js / transformers
+# (onnxruntime-node, sharp, protobufjs) and esbuild (used by tsx; its binary comes as an optional
+# dependency). The app runs entirely in the browser. pnpm refuses unlisted install scripts in CI.
+allowBuilds:
+  esbuild: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
