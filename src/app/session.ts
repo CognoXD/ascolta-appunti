@@ -23,6 +23,8 @@ export interface Session {
   /** Sentence to start from when ▶ is pressed. */
   startIndex: number;
   queue?: PlaybackQueue;
+  /** Set by the ▶ click on screen A: screen B starts playing at once. */
+  autoplay?: boolean;
   /** Screen B swaps this in; the queue always reports to the current listener. */
   listener: SessionListener;
 }

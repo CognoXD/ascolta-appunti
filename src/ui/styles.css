@@ -78,3 +78,36 @@ details summary { cursor: pointer; color: #ccc; margin-top: 8px; }
 .picker-actions { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap;
   position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--card); }
 .picker-actions .btn, .picker-actions .btn2 { font-size: 17px; padding: 12px 22px; }
+
+/* Screen B */
+.player-top { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.player-title { font-size: 20px; margin: 6px 0 14px; }
+.player-main { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+@media (max-width: 760px) { .player-main { grid-template-columns: 1fr; } .side { display: none; } }
+.side { position: sticky; top: 12px; align-self: start; max-height: calc(100vh - 140px); overflow-y: auto;
+  border-right: 1px solid var(--card); padding-right: 10px; }
+.side-label { color: #666; font-size: 12px; margin: 10px 0 4px; letter-spacing: 0.5px; }
+.side-item { display: block; width: 100%; text-align: left; background: none; border: 0; color: #aaa; padding: 6px 4px; font-size: 14px; border-radius: 4px; }
+.side-item:hover { background: var(--card); }
+.side-item.cur { color: #fff; font-weight: 600; }
+.page-nav { display: flex; align-items: center; gap: 8px; color: #ccc; font-size: 14px; }
+.page-nav button { background: var(--card); border: 0; border-radius: 4px; padding: 4px 10px; }
+.read { max-width: 760px; }
+.para { padding: 8px 10px; border-radius: 4px; font-size: 18px; line-height: 1.65; color: #bbb; cursor: pointer; margin: 0 0 6px; border-left: 3px solid transparent; }
+.para:hover { background: #1c1c1c; }
+.para.heading { color: #fff; font-size: 20px; margin-top: 18px; }
+.para span.now { background: #3a1416; color: #fff; border-radius: 3px; box-shadow: 0 0 0 3px #3a1416; }
+.para:has(.now) { border-left-color: var(--red); background: #1c1c1c; }
+.pill { display: inline-block; background: #333; color: #ccc; border-radius: 12px; padding: 2px 12px; font-size: 14px; }
+.pill.now { outline: 2px solid var(--red); }
+.end { margin: 30px 0; text-align: center; font-size: 20px; }
+.player-dock { position: fixed; left: 0; right: 0; bottom: 0; background: #000; border-top: 1px solid #222; }
+.status { max-width: 1200px; margin: 0 auto; padding: 0 24px; color: #ccc; font-size: 14px; }
+.status:not(:empty) { padding-top: 8px; }
+.player-bar { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 12px 24px; }
+.player-bar > button { background: none; border: 0; font-size: 22px; padding: 6px 8px; }
+.player-bar .play { background: #fff; color: #000; border-radius: 22px; min-width: 52px; font-size: 20px; padding: 8px 16px; }
+.player-bar .play.waiting { font-size: 14px; background: var(--card); color: #fff; }
+.progress { flex: 1; height: 4px; background: #444; border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--red); }
+.player-bar select { background: var(--card); color: var(--text); border: 1px solid #444; border-radius: 4px; padding: 6px; font: inherit; }

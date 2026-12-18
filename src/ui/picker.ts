@@ -76,6 +76,7 @@ export function renderPicker(root: HTMLElement, session: Session): void {
   function play(from: number): void {
     sink.unlock(); // inside the click, so Chrome lets the audio start
     session.startIndex = from;
+    session.autoplay = true;
     location.hash = `#/play/${session.item.id}`;
   }
 

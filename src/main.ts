@@ -10,10 +10,14 @@ import { showMessage } from "./ui/dialog";
 import { h } from "./ui/dom";
 import { addFromHandle, renderLibrary } from "./ui/library";
 import { renderPicker } from "./ui/picker";
+import { renderPlayer } from "./ui/player";
 
 const root = document.getElementById("app")!;
+let leave: (() => void) | null = null; // cleanup of the screen being left (stops playback)
 
 async function route(): Promise<void> {
+  leave?.();
+  leave = null;
   const m = location.hash.match(/^#\/(item|play)\/(.+)$/);
   if (!m) return renderLibrary(root);
   const [, screen, id] = m;
@@ -29,7 +33,10 @@ async function route(): Promise<void> {
   }
   if (!session) return void (location.hash = "#/");
   if (screen === "item") renderPicker(root, session);
-  else root.replaceChildren(h("button", { class: "back", onclick: () => history.back() }, "← Indietro")); // screen B: Task 11
+  else {
+    leave = renderPlayer(root, session, session.autoplay ?? false);
+    session.autoplay = false;
+  }
 }
 
 async function start(): Promise<void> {
