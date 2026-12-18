@@ -23,7 +23,7 @@ The first time it opens it downloads the Italian voice (about 30 MB, once). The 
 
 ## Development
 
-Requires Node 22+ and pnpm.
+Requires Node 24+ and pnpm.
 
 ```sh
 pnpm install      # also copies the WASM runtimes into public/vendor/
