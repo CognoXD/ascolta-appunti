@@ -4,6 +4,20 @@ Ascolta is an installable web app for listening to university notes on a Chromeb
 
 > **Status:** design approved in principle; the app itself is not built yet. This repository currently holds the design document and a throwaway voice test page.
 
+## Development
+
+Requires Node 22+ and pnpm.
+
+```sh
+pnpm install      # also copies the WASM runtimes into public/vendor/
+pnpm dev          # dev server with cross-origin isolation headers
+pnpm test         # unit tests (Vitest)
+pnpm e2e          # end-to-end tests (Playwright, Chromium) against the production build
+pnpm build        # production build in dist/
+```
+
+Every push to `main` is built and published to GitHub Pages by `.github/workflows/pages.yml`.
+
 ## Voice test
 
 Live at <https://cognoxd.github.io/ascolta-appunti/prova-voce/>.
@@ -16,7 +30,7 @@ The page compares the candidate voices and reports how long the first sentence t
 To run it locally with multi-threaded WASM enabled:
 
 ```sh
-cd prova-voce
+cd public/prova-voce
 python3 serve.py 8765   # sends the COOP/COEP headers that enable multi-threaded WASM
 # then open http://localhost:8765/
 ```

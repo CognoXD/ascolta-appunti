@@ -1,2 +1,8 @@
 .superpowers/
 *.wav
+node_modules/
+dist/
+public/vendor/
+tests/private/
+test-results/
+playwright-report/
