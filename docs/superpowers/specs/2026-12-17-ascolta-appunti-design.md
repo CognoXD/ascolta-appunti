@@ -1,7 +1,7 @@
 # Ascolta: listening to university notes on a Chromebook (design)
 
 Date: 2026-12-17, revised 2026-12-18 after the voice test
-Status: awaiting approval
+Status: approved 2026-12-18
 
 ## Intent and why
 
@@ -52,7 +52,7 @@ A university student wants to **listen** to his notes and lecture slides instead
 
 - PowerPoint, Word or other formats. PDF and pasted text only.
 - Scanned PDFs with no text layer (no OCR). The app detects them and says so plainly in Italian.
-- Reading **tables and formulas.** They are skipped. A short spoken marker such as "(tabella saltata)" is the builder's call.
+- Reading **tables and formulas.** They are skipped. In their place the Italian voice says a short notice, "tabella" or "formula", and the read-along view shows a matching placeholder.
 - Accounts, cloud sync, sharing, multiple users.
 - Languages other than Italian and Mandarin Chinese.
 - Exporting audio files.
@@ -165,7 +165,7 @@ Voice engine within A, decided by the voice test:
   - "→" becomes a pause;
   - a year range like "1848-1873" is read as two years, not "meno";
   - text in parentheses is kept.
-- **Tables and formulas are skipped.** The builder chooses heuristics, for example lines made mostly of digits, symbols or math glyphs, or text items laid out in aligned columns.
+- **Tables and formulas are skipped** and replaced by one spoken notice ("tabella" or "formula", Italian voice). The builder chooses the detection heuristics, for example lines made mostly of digits, symbols or math glyphs, or text items laid out in aligned columns.
 - **Sentences:**
   - split per language, using `Intl.Segmenter` with locale "it" or "zh";
   - assign each sentence a language (Han ratio over 25% means Chinese, the same rule as the test page);
@@ -206,9 +206,9 @@ Voice engine within A, decided by the voice test:
 - Look-ahead depth, the cache and eviction policy for generated audio, and where the speed control lives.
 - The Italian wording of messages, as long as it is plain and friendly.
 
-## Calls I made (check these)
+## Decisions confirmed at approval
 
 - The app is published under GPL-3.0, because of eSpeak NG.
-- Tables and formulas are skipped silently or with a short spoken marker (the builder decides which).
+- Tables and formulas are replaced by the spoken notice "tabella" or "formula".
 - Sections are inferred from heading formatting when there are no bookmarks.
 - 4 CPU threads by default.
